@@ -34,6 +34,22 @@ class Generator:
                 base_url=self.conf.LLM_BASE_URL,
             )
 
+    def _key_ready(self) -> bool:
+        """Key 是否可用：空、占位符、含中文都视为未配置。"""
+        key = (self.conf.LLM_API_KEY or "").strip()
+        if not key or "请填写" in key:
+            return False
+        try:
+            key.encode("ascii")          # 请求头只能放 ASCII
+            return True
+        except UnicodeEncodeError:
+            return False
+
+    def _not_ready_msg(self) -> str:
+        return ("（未配置大模型 API Key，暂时无法生成回答。"
+                "请在 config.ini 的 [llm] api_key 填入真实 Key，或用环境变量 LLM_API_KEY，"
+                "然后重启服务。）")
+
     def _messages(self, query: str, context: str, history: Optional[List[dict]]) -> List[dict]:
         msgs = [{"role": "system", "content": SYSTEM_PROMPT}]
         for h in (history or [])[-3:]:
@@ -47,6 +63,9 @@ class Generator:
 
     def stream(self, query: str, context: str, history: Optional[List[dict]] = None) -> Iterator[str]:
         """流式生成，逐 token 产出。"""
+        if not self._key_ready():
+            yield self._not_ready_msg()
+            return
         try:
             completion = self.client.chat.completions.create(
                 model=self.conf.LLM_MODEL,
@@ -65,6 +84,8 @@ class Generator:
 
     def answer(self, query: str, context: str, history: Optional[List[dict]] = None) -> str:
         """非流式，评估和命令行用。"""
+        if not self._key_ready():
+            return self._not_ready_msg()
         try:
             resp = self.client.chat.completions.create(
                 model=self.conf.LLM_MODEL,
