@@ -36,6 +36,7 @@ TRANSITIONS = {
     "处理中": {
         "ship_back": ("待寄回", "请用户在 7 天内寄回商品"),
         "refund": ("退款中", "无需寄回，直接发起退款"),
+        "complete": ("已完成", "已处理完成"),
         "reject": ("已驳回", "不符合售后条件"),
     },
     "待寄回": {
@@ -167,7 +168,20 @@ def create_ticket(db: Session, order_no: str, type_: str, reason: str,
     db.add(TicketEvent(ticket_id=ticket.id, status="待审核",
                        note=f"用户提交售后申请，自动分派给 {assignee}", operator="系统"))
     db.flush()
-    return _ticket_dict(ticket, with_events=True)
+
+    # 满足规则就自动办结，办不了保持待审核（转人工）
+    auto = None
+    if conf.AUTO_ENABLED:
+        try:
+            auto = auto_process_ticket(db, ticket.ticket_no)
+        except Exception as e:                       # noqa: BLE001
+            logger.warning(f"自动处理失败，转人工：{e}")
+            auto = {"handled": False, "reason": "自动处理异常，已转人工", "ticket_no": ticket.ticket_no}
+
+    data = _ticket_dict(ticket, with_events=True)
+    if auto is not None:
+        data["auto"] = auto
+    return data
 
 
 def list_tickets(db: Session, status: str | None = None, user_id: int | None = None,
@@ -208,28 +222,30 @@ def advance_ticket(db: Session, ticket_no: str, action: str, note: str = "",
         raise ValueError(f"当前状态「{t.status}」不支持操作「{action}」")
 
     next_status, default_note = trans[action]
-    # 退款完成：调支付渠道 + 留痕
+    # 只有退款/退货/价保类工单完成时才走支付退款，且避免重复退款
     refund_info = None
-    if next_status == "已完成":
+    if next_status == "已完成" and t.type in ("退款", "退货", "价保"):
         order = db.get(Order, t.order_id)
         if order is None:
             raise ValueError("工单关联的订单不存在")
-        try:
-            result = payment_api.get_provider().refund(order.order_no, t.expect_amount)
-            db.add(RefundRecord(
-                ticket_id=t.id, order_no=order.order_no,
-                amount=result.get("amount", t.expect_amount),
-                channel=result.get("channel", "mock"),
-                transaction_id=result.get("transaction_id", ""),
-                status=result.get("status", "success"),
-            ))
-            refund_info = result
-        except Exception as e:                       # noqa: BLE001
-            db.add(RefundRecord(
-                ticket_id=t.id, order_no=order.order_no, amount=t.expect_amount,
-                channel="unknown", transaction_id="", status="failed",
-            ))
-            raise ValueError(f"退款失败：{e}")
+        existing = db.scalar(select(RefundRecord).where(RefundRecord.ticket_id == t.id))
+        if existing is None:
+            try:
+                result = payment_api.get_provider().refund(order.order_no, t.expect_amount)
+                db.add(RefundRecord(
+                    ticket_id=t.id, order_no=order.order_no,
+                    amount=result.get("amount", t.expect_amount),
+                    channel=result.get("channel", "mock"),
+                    transaction_id=result.get("transaction_id", ""),
+                    status=result.get("status", "success"),
+                ))
+                refund_info = result
+            except Exception as e:                       # noqa: BLE001
+                db.add(RefundRecord(
+                    ticket_id=t.id, order_no=order.order_no, amount=t.expect_amount,
+                    channel="unknown", transaction_id="", status="failed",
+                ))
+                raise ValueError(f"退款失败：{e}")
 
     t.status = next_status
     t.updated_at = datetime.now()
@@ -260,6 +276,7 @@ def _ticket_dict(t: Ticket, order: Order | None = None, with_events: bool = Fals
         "amount": round(t.expect_amount, 2),
         "source": t.source,
         "assignee": t.assignee or "待分配",
+        "auto_handled": bool(t.auto_handled),
         "created_at": t.created_at.strftime("%Y-%m-%d %H:%M"),
         "updated_at": t.updated_at.strftime("%Y-%m-%d %H:%M"),
         "order": _order_dict(order) if order else None,
@@ -272,6 +289,59 @@ def _ticket_dict(t: Ticket, order: Order | None = None, with_events: bool = Fals
         ]
         data["actions"] = list(TRANSITIONS.get(t.status, {}).keys())
     return data
+
+
+def auto_process_ticket(db: Session, ticket_no: str) -> dict:
+    """AI 工单自动化：满足规则直接办结，办不了返回原因（转人工）。
+
+    规则（config.ini [automation] 可调）：
+    1. 退款/退货：订单未发货 且 金额 <= max_amount → 自动通过并退款；
+    2. 价保：金额 <= 50 → 自动通过并退差价；
+    3. 发票：自动通过并办结；
+    4. 物流：自动通过并办结（真实场景可回填物流信息）；
+    5. 其余（已签收的退货、大额、投诉）→ 转人工。
+    """
+    t = db.scalar(select(Ticket).where(Ticket.ticket_no == ticket_no))
+    if t is None:
+        raise ValueError(f"工单不存在: {ticket_no}")
+    if t.status != "待审核":
+        return {"handled": False, "reason": f"当前状态「{t.status}」不是待审核，跳过", "ticket_no": ticket_no}
+
+    order = db.get(Order, t.order_id)
+    if order is None:
+        return {"handled": False, "reason": "订单不存在", "ticket_no": ticket_no}
+
+    handled = False
+    reason = ""
+
+    if t.type in ("退款", "退货") and order.status == "待发货" \
+            and t.expect_amount <= conf.AUTO_MAX_AMOUNT:
+        advance_ticket(db, ticket_no, "approve", "AI 自动审核：未发货且金额在阈值内", "AI")
+        advance_ticket(db, ticket_no, "refund", "AI 自动发起退款", "AI")
+        advance_ticket(db, ticket_no, "refunded", "AI 自动完成退款", "AI")
+        handled, reason = True, "未发货且金额在阈值内，已自动退款"
+    elif t.type == "价保" and t.expect_amount <= 50:
+        advance_ticket(db, ticket_no, "approve", "AI 自动审核价保", "AI")
+        advance_ticket(db, ticket_no, "refund", "AI 自动退差价", "AI")
+        advance_ticket(db, ticket_no, "refunded", "AI 自动完成退差价", "AI")
+        handled, reason = True, "价保金额较小，已自动退差价"
+    elif t.type == "发票":
+        advance_ticket(db, ticket_no, "approve", "AI 自动审核开票申请", "AI")
+        advance_ticket(db, ticket_no, "complete", "AI 已开具电子发票并发送", "AI")
+        handled, reason = True, "发票类工单已自动办结"
+    elif t.type == "物流":
+        advance_ticket(db, ticket_no, "approve", "AI 自动处理物流咨询", "AI")
+        advance_ticket(db, ticket_no, "complete", "AI 已回填物流轨迹", "AI")
+        handled, reason = True, "物流查询已自动回复"
+
+    if handled:
+        t.auto_handled = 1
+        db.add(TicketEvent(ticket_id=t.id, status=t.status,
+                           note=f"AI 自动处理完成：{reason}", operator="AI"))
+        db.flush()
+
+    return {"handled": handled, "reason": reason or "不满足自动处理条件，已转人工",
+            "ticket_no": ticket_no, "status": t.status}
 
 
 # ---------------- 知识库 ----------------

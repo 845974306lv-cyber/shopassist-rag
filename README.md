@@ -101,7 +101,7 @@ python app.py                                  # 打开 http://127.0.0.1:8001
 
 ```powershell
 python -m pytest tests -q
-# 19 passed
+# 49 passed
 ```
 
 覆盖：密码哈希/令牌、登录成功失败、未登录 401、越权 403、订单数据隔离、工单状态机全流程、非法流转 400。
@@ -153,6 +153,7 @@ docker compose up -d --build
 | **工单自动分派** | 按类型分到售后/物流/财务/客诉组，组内轮询（`assignee` 写入工单与流转记录） |
 | **知识库版本** | 覆盖上传自动存快照，支持 `GET .../versions` 与回滚 `POST .../rollback` |
 | **RAG A/B 实验** | `[experiment] enabled=true` 后按 session 哈希分流；会话记录 `variant/retrieval_mode`，管理页对比延迟与失败率 |
+| **工单自动化** | 满足规则（未发货且金额 ≤ 200 的退款/退货、价保 ≤ 50、发票、物流）自动办结；其余转人工，工单上标「AI 自动」 |
 
 ### 运营看板、质检与告警（v2.4 / P3）
 

@@ -58,6 +58,10 @@ class Config:
         self.AUTH_SECRET = os.getenv("AUTH_SECRET") or self._get("auth", "secret", "shopassist-demo-secret")
         self.AUTH_EXPIRE_HOURS = self._getint("auth", "expire_hours", 12)
 
+        # ---------- 工单自动化 ----------
+        self.AUTO_ENABLED = self._getbool("automation", "enabled", True)
+        self.AUTO_MAX_AMOUNT = self._getfloat("automation", "max_amount", 200.0)
+
         # ---------- LLM ----------
         self.LLM_BASE_URL = self._get("llm", "base_url")
         # 环境变量优先，避免把密钥提交到仓库

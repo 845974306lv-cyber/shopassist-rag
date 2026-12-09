@@ -201,6 +201,20 @@ def ticket_action(ticket_no: str, body: TicketActionIn,
         raise HTTPException(400, str(e))
 
 
+@router.post("/tickets/{ticket_no}/auto")
+def ticket_auto(ticket_no: str,
+                user: User = Depends(require_roles("agent", "admin")),
+                db: Session = Depends(get_db)):
+    """手动触发 AI 自动处理（创建工单时也会自动跑一次）。"""
+    try:
+        result = services.auto_process_ticket(db, ticket_no)
+        db.commit()
+        return result
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(400, str(e))
+
+
 # ---------------- 知识库（客服/管理员） ----------------
 @router.get("/kb/docs")
 def kb_docs(user: User = Depends(require_roles("agent", "admin")),

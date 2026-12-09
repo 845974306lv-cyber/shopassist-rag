@@ -281,7 +281,12 @@ async function submitTicket() {
       }),
     });
     closeModal();
-    toast(`提交成功，工单 ${data.ticket_no}`);
+    const auto = data.auto;
+    if (auto && auto.handled) {
+      toast(`已受理并自动处理：${auto.reason}`);
+    } else {
+      toast(`提交成功，工单 ${data.ticket_no}，已转人工审核`);
+    }
     switchTab("tickets");
   } catch (e) {
     toast("提交失败：" + e.message);
@@ -308,7 +313,10 @@ function renderTickets() {
     <div class="ticket-card" onclick="openTicketDetail('${t.ticket_no}')">
       <div class="ticket-head">
         <span class="ticket-no">${esc(t.ticket_no)}</span>
-        <span class="badge b-${t.status}">${esc(t.status)}</span>
+        <span>
+          ${t.auto_handled ? `<span class="badge b-已完成" style="margin-right:6px">AI 自动</span>` : ""}
+          <span class="badge b-${t.status}">${esc(t.status)}</span>
+        </span>
       </div>
       <div class="ticket-title">${esc(t.type)} · ${esc(t.reason)}</div>
       <div class="ticket-desc">${esc(t.description)}</div>

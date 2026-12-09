@@ -69,6 +69,7 @@ class Ticket(Base):
     status: Mapped[str] = mapped_column(String(16), default="待审核")
     source: Mapped[str] = mapped_column(String(16), default="用户自助")  # 用户自助 / AI客服 / 人工
     assignee: Mapped[str] = mapped_column(String(32), default="")
+    auto_handled: Mapped[int] = mapped_column(Integer, default=0)       # 1 = AI 自动处理完成
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)
 
