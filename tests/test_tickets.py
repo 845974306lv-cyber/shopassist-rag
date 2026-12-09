@@ -17,9 +17,10 @@ def _first_order(client, token):
 
 def test_create_ticket(client, user_token):
     order = _first_order(client, user_token)
+    # 用「投诉」类型：不满足自动处理规则，会进入待审核（转人工）
     r = client.post("/api/tickets", json={
-        "order_no": order["order_no"], "type": "退货",
-        "reason": "商品有瑕疵", "description": "外壳有划痕",
+        "order_no": order["order_no"], "type": "投诉",
+        "reason": "客服态度", "description": "投诉测试",
     }, headers=auth(user_token))
     assert r.status_code == 200, r.text
     data = r.json()
@@ -36,10 +37,13 @@ def test_create_ticket_wrong_order(client, user_token):
 
 
 def test_full_state_machine(client, user_token, agent_token):
-    order = _first_order(client, user_token)
+    # 选「已签收」订单：退货不会触发自动处理，能完整走人工流转
+    orders = client.get("/api/orders", headers=auth(user_token)).json()
+    order = next(o for o in orders if o["status"] == "已签收")
     created = client.post("/api/tickets", json={
         "order_no": order["order_no"], "type": "退货", "description": "测试流转",
     }, headers=auth(user_token)).json()
+    assert created["status"] == "待审核"
     no = created["ticket_no"]
 
     steps = [("approve", "处理中"), ("ship_back", "待寄回"),
