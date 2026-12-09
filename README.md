@@ -32,7 +32,7 @@ python app.py                                  # 打开 http://127.0.0.1:8001
 
 - **不是 demo 聊天框**：订单、工单状态机、退款流水、物流轨迹、权限、监控都串起来了；
 - **效果可量化**：两套测试集 + Hit@1/Hit@5/MRR，做过精排窗口对照实验；
-- **工程可运行**：MySQL/SQLite 自动回退、Redis 降级内存、Docker 一键起、59 个 pytest 用例。
+- **工程可运行**：MySQL/SQLite 自动回退、Redis 降级内存、Docker 一键起、63 个 pytest 用例。
 
 ### 两类数据，两个引擎
 
@@ -63,9 +63,9 @@ python tools/build_review_insights.py
 |---|---|
 | ![售后](docs/screenshots/tickets.png) | ![管理](docs/screenshots/admin.png) |
 
-| 发现（餐厅 + 停车） |
-|---|
-| ![发现](docs/screenshots/discover.png) |
+| 发现（餐厅 + 停车） | 我的（资料 + 足迹） |
+|---|---|
+| ![发现](docs/screenshots/discover.png) | ![我的](docs/screenshots/profile.png) |
 
 > 截图由 Chrome 无头模式生成（`docs/screenshots/`），不是概念图。
 
@@ -122,7 +122,7 @@ python tools/build_review_insights.py
 
 ```powershell
 python -m pytest tests -q
-# 59 passed
+# 63 passed
 ```
 
 覆盖：密码哈希/令牌、登录成功失败、未登录 401、越权 403、订单数据隔离、工单状态机全流程、非法流转 400。
@@ -177,6 +177,8 @@ docker compose up -d --build
 | **智能推荐** | `GET /api/recommend?prefer=口感,停车`：评分 40% + 偏好方面 40% + 停车 20%，返回推荐理由 |
 | **停车查询** | `GET /api/restaurants/{id}/parking`：距离、步行分钟、是否免费、车位数量 |
 | **数据说明** | 餐厅/停车为自建演示数据（可替换为 OSM/合规 POI）；情感画像来自 14 万条评论的 ABSA；示例评论来自公开数据集并已标注 |
+| **地图视图** | 发现页顶部示意图：餐厅圆点（可点开详情）+ 停车场方块，按当前筛选结果投影绘制 |
+| **个人中心** | 资料卡、订单/工单/处理中/足迹统计、最近足迹（餐厅 + 提问）、一键清空 |
 
 
 

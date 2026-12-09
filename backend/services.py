@@ -21,7 +21,7 @@ from backend import cache
 from backend.integrations import logistics as logistics_api
 from backend.integrations import payment as payment_api
 from backend.models import (
-    Conversation, Faq, KbDocument, KbDocumentVersion, Order, RefundRecord, Ticket, TicketEvent, User,
+    Conversation, Faq, Footprint, KbDocument, KbDocumentVersion, Order, RefundRecord, Ticket, TicketEvent, User,
 )
 
 conf = Config()
@@ -631,6 +631,56 @@ def metrics_ab(db: Session) -> dict:
         })
     return {"experiment_enabled": conf._getbool("experiment", "enabled", False),  # noqa: SLF001
             "groups": groups}
+
+
+# ---------------- 足迹与个人资料 ----------------
+def add_footprint(db: Session, user_id: int, kind: str, ref: str, title: str) -> dict:
+    """记录足迹：同一目标只保留最近一条，每个用户最多 50 条。"""
+    if ref:
+        db.query(Footprint).filter(Footprint.user_id == user_id,
+                                   Footprint.ref == ref).delete()
+    fp = Footprint(user_id=user_id, kind=kind, ref=ref or "", title=title[:255])
+    db.add(fp)
+    db.flush()
+
+    ids = [r[0] for r in db.execute(
+        select(Footprint.id).where(Footprint.user_id == user_id)
+        .order_by(Footprint.created_at.desc(), Footprint.id.desc()).limit(50)
+    ).all()]
+    if ids:
+        db.query(Footprint).filter(Footprint.user_id == user_id,
+                                   Footprint.id.notin_(ids)).delete(synchronize_session=False)
+    db.commit()
+    return {"id": fp.id, "kind": kind, "ref": ref, "title": title}
+
+
+def list_footprints(db: Session, user_id: int, limit: int = 20) -> list[dict]:
+    rows = list(db.scalars(
+        select(Footprint).where(Footprint.user_id == user_id)
+        .order_by(Footprint.created_at.desc(), Footprint.id.desc()).limit(limit)
+    ))
+    return [{"id": f.id, "kind": f.kind, "ref": f.ref, "title": f.title,
+             "created_at": f.created_at.strftime("%m-%d %H:%M")} for f in rows]
+
+
+def clear_footprints(db: Session, user_id: int) -> int:
+    n = db.query(Footprint).filter(Footprint.user_id == user_id).delete()
+    db.commit()
+    return int(n)
+
+
+def profile_stats(db: Session, user_id: int) -> dict:
+    orders = db.scalar(select(func.count(Order.id)).where(Order.user_id == user_id)) or 0
+    tickets = db.scalar(select(func.count(Ticket.id)).where(Ticket.user_id == user_id)) or 0
+    active = db.scalar(
+        select(func.count(Ticket.id)).where(
+            Ticket.user_id == user_id,
+            Ticket.status.in_(["待审核", "处理中", "待寄回", "退款中"]),
+        )
+    ) or 0
+    footprints = db.scalar(select(func.count(Footprint.id)).where(Footprint.user_id == user_id)) or 0
+    return {"orders": orders, "tickets": tickets, "active_tickets": active,
+            "footprints": footprints}
 
 
 # ---------------- 评价洞察（离线 ABSA 结果） ----------------

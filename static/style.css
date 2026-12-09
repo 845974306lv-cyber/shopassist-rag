@@ -365,3 +365,32 @@ body {
 .menu-item:last-child { border-bottom: none; }
 .menu-item:hover { background: #fafbfc; }
 .arrow { color: #c4c9d0; }
+
+/* ---------- 地图 ---------- */
+.map-wrap {
+  position: relative; background: linear-gradient(160deg,#eef4ff,#f7fbff);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; margin-bottom: 12px;
+}
+.map-svg { display: block; width: 100%; height: 260px; }
+.map-dot { cursor: pointer; transition: .15s; }
+.map-dot:hover circle { stroke-width: 4; }
+.map-legend { display: flex; gap: 14px; padding: 8px 12px; font-size: 11px; color: var(--sub); background: #fff; border-top: 1px solid var(--line); }
+.map-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.map-legend i.park { border-radius: 2px; background: #1f6feb; }
+.map-legend i.rest { background: #ff5000; }
+
+/* ---------- 个人页 ---------- */
+.profile-hero {
+  background: linear-gradient(135deg, #ff7a18, #ff5000);
+  border-radius: var(--radius); color: #fff; padding: 20px;
+  display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
+}
+.profile-hero .avatar { background: rgba(255,255,255,.25); color: #fff; width: 52px; height: 52px; font-size: 20px; }
+.stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 12px; }
+.stat-cell { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; }
+.stat-cell .n { font-size: 20px; font-weight: 700; }
+.stat-cell .t { font-size: 11px; color: var(--sub); margin-top: 2px; }
+.fp-item { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.fp-item:last-child { border-bottom: none; }
+.fp-kind { font-size: 11px; color: var(--sub); margin-right: 8px; }

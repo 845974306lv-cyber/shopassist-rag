@@ -146,6 +146,7 @@ function switchTab(name) {
   if (name === "orders") loadOrders();
   if (name === "tickets") loadTickets();
   if (name === "admin") loadAdmin();
+  if (name === "profile") loadProfile();
   if (name === "chat") setTimeout(() => $("#chatInput").focus(), 50);
 }
 
@@ -473,6 +474,7 @@ async function sendChat() {
   addMsg(q, "user");
   const bubble = addMsg("", "bot");
   let text = "";
+  recordFootprint("question", "", q);
 
   try {
     const resp = await fetch("/api/chat", {
@@ -767,6 +769,7 @@ async function loadDiscover() {
   try {
     const data = await api("/api/restaurants?" + params.toString());
     const list = data.items || [];
+    drawMap(list);
     $("#restaurantList").innerHTML = list.length ? list.map(r => `
       <div class="rest-card" onclick="openRestaurant('${r.id}')">
         <div class="rest-top">
@@ -843,6 +846,7 @@ async function openRestaurant(id) {
       closeRestaurant();
       askQuick(`帮我分析一下「${r.name}」适不适合带家人去，主要看停车和口味`);
     };
+    recordFootprint("restaurant", r.id, r.name);
     $("#restaurantModal").classList.add("show");
   } catch (e) {
     toast("餐厅详情加载失败：" + e.message);
@@ -853,7 +857,94 @@ function closeRestaurant() {
   $("#restaurantModal").classList.remove("show");
 }
 
+/* ---------------- 地图（示意图，无外部瓦片） ---------------- */
+function drawMap(items) {
+  const svg = $("#mapSvg");
+  if (!svg) return;
+  if (!items || !items.length) { svg.innerHTML = ""; return; }
+
+  const W = 640, H = 260, PAD = 26;
+  const lats = items.map(i => i.lat), lngs = items.map(i => i.lng);
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+  const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+  const spanLat = (maxLat - minLat) || 0.001, spanLng = (maxLng - minLng) || 0.001;
+  const X = lng => PAD + (lng - minLng) / spanLng * (W - 2 * PAD);
+  const Y = lat => H - PAD - (lat - minLat) / spanLat * (H - 2 * PAD);
+
+  let parts = [];
+  // 装饰性背景：网格 + 一条“河”
+  for (let i = 1; i < 6; i++) {
+    parts.push(`<line x1="${W * i / 6}" y1="0" x2="${W * i / 6}" y2="${H}" stroke="#e8eef7" stroke-width="1"/>`);
+    parts.push(`<line x1="0" y1="${H * i / 6}" x2="${W}" y2="${H * i / 6}" stroke="#e8eef7" stroke-width="1"/>`);
+  }
+  parts.push(`<path d="M0,${H * 0.78} C${W * 0.25},${H * 0.6} ${W * 0.55},${H * 0.92} ${W},${H * 0.7}" stroke="#dbeafe" stroke-width="22" fill="none" stroke-linecap="round"/>`);
+
+  // 停车场（方块）
+  items.forEach(r => {
+    if (!r.parking) return;
+    const p = r.parking;
+    const cx = X(p.lng != null ? p.lng : r.lng), cy = Y(p.lat != null ? p.lat : r.lat);
+    parts.push(`<rect x="${(cx - 3.5).toFixed(1)}" y="${(cy - 3.5).toFixed(1)}" width="7" height="7" rx="1.5" fill="#1f6feb" opacity="0.75"><title>${esc(p.name)}</title></rect>`);
+  });
+
+  // 餐厅（圆点，可点击）
+  items.forEach(r => {
+    const cx = X(r.lng).toFixed(1), cy = Y(r.lat).toFixed(1);
+    parts.push(`<g class="map-dot" onclick="openRestaurant('${r.id}')">
+      <title>${esc(r.name)} · ${r.rating} 分</title>
+      <circle cx="${cx}" cy="${cy}" r="11" fill="#ff5000" opacity="0.13"/>
+      <circle cx="${cx}" cy="${cy}" r="5.5" fill="#ff5000" stroke="#fff" stroke-width="1.6"/>
+    </g>`);
+  });
+
+  svg.innerHTML = parts.join("");
+}
+
+/* ---------------- 我的 ---------------- */
+async function loadProfile() {
+  try {
+    const [p, fps] = await Promise.all([api("/api/profile"), api("/api/footprints")]);
+    $("#profileName").textContent = p.user.name;
+    $("#profileMeta").textContent = `${p.user.level} · @${p.user.username}`;
+    $("#profileAvatar").textContent = p.user.name.slice(0, 1);
+
+    const s = p.stats;
+    $("#profileStats").innerHTML = [
+      ["订单", s.orders], ["工单", s.tickets], ["处理中", s.active_tickets], ["足迹", s.footprints],
+    ].map(([t, n]) => `<div class="stat-cell"><div class="n">${n}</div><div class="t">${t}</div></div>`).join("");
+
+    const today = new Date().toISOString().slice(5, 10);
+    $("#profileToday").textContent = fps.filter(f => f.created_at.startsWith(today)).length;
+
+    $("#footprints").innerHTML = fps.length ? fps.map(f => `
+      <div class="fp-item" ${f.kind === "restaurant" && f.ref ? `onclick="openRestaurant('${esc(f.ref)}')" style="cursor:pointer"` : ""}>
+        <span><span class="fp-kind">${f.kind === "restaurant" ? "餐厅" : "提问"}</span>${esc(f.title)}</span>
+        <span style="color:#9ca3af;font-size:11px">${esc(f.created_at)}</span>
+      </div>`).join("") : `<div class="empty" style="padding:20px 0">还没有足迹，去「发现」逛逛</div>`;
+  } catch (e) {
+    toast("个人资料加载失败：" + e.message);
+  }
+}
+
+function recordFootprint(kind, ref, title) {
+  api("/api/footprints", {
+    method: "POST",
+    body: JSON.stringify({ kind, ref, title }),
+  }).catch(() => {});
+}
+
 /* ---------------- 启动 ---------------- */
 $$(".nav-item").forEach(n => n.addEventListener("click", () => switchTab(n.dataset.tab)));
 bindDiscoverFilters();
+const clearFp = $("#clearFp");
+if (clearFp) clearFp.addEventListener("click", async () => {
+  if (!confirm("清空全部足迹？")) return;
+  try {
+    await api("/api/footprints", { method: "DELETE" });
+    toast("已清空");
+    loadProfile();
+  } catch (e) {
+    toast("清空失败：" + e.message);
+  }
+});
 bootstrap();

@@ -78,6 +78,14 @@
 
     <!-- 发现 -->
     <section class="page" id="page-discover">
+      <div class="map-wrap">
+        <svg id="mapSvg" class="map-svg" viewBox="0 0 640 260" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="map-legend">
+          <span><i class="rest"></i>餐厅</span>
+          <span><i class="park"></i>停车场</span>
+          <span>点圆点查看详情</span>
+        </div>
+      </div>
       <div class="filter-row" id="cuisineFilters">
         <div class="filter active" data-cuisine="全部">全部</div>
         <div class="filter" data-cuisine="杭帮菜">杭帮菜</div>
@@ -111,29 +119,38 @@
 
     <!-- 我的 -->
     <section class="page" id="page-profile">
-      <div class="profile-card">
-        <div class="avatar" style="width:48px;height:48px;font-size:18px" id="profileAvatar">美</div>
+      <div class="profile-hero">
+        <div class="avatar" id="profileAvatar">美</div>
         <div style="flex:1">
-          <div style="font-size:16px;font-weight:700" id="profileName">--</div>
-          <div style="font-size:12px;color:var(--sub)" id="profileMeta">--</div>
+          <div style="font-size:17px;font-weight:700" id="profileName">--</div>
+          <div style="font-size:12px;opacity:.9" id="profileMeta">--</div>
+        </div>
+        <div style="font-size:11px;opacity:.85;text-align:right">
+          <div>今日已逛</div>
+          <div id="profileToday" style="font-size:16px;font-weight:700">0</div>
         </div>
       </div>
-      <div class="menu-list">
-        <div class="menu-item" onclick="switchTab('tickets')">
-          <span>我的售后工单</span><span class="arrow">›</span>
-        </div>
-        <div class="menu-item" onclick="switchTab('admin')" id="menuAdmin">
-          <span>管理后台</span><span class="arrow">›</span>
-        </div>
-        <div class="menu-item" onclick="switchTab('chat')">
-          <span>AI 客服</span><span class="arrow">›</span>
-        </div>
-        <div class="menu-item" onclick="logout()">
-          <span>退出登录</span><span class="arrow">›</span>
-        </div>
+
+      <div class="stat-row" id="profileStats">
+        <div class="stat-cell"><div class="n">-</div><div class="t">订单</div></div>
+        <div class="stat-cell"><div class="n">-</div><div class="t">工单</div></div>
+        <div class="stat-cell"><div class="n">-</div><div class="t">处理中</div></div>
+        <div class="stat-cell"><div class="n">-</div><div class="t">足迹</div></div>
+      </div>
+
+      <div class="section-title">最近足迹 <small id="clearFp" style="cursor:pointer;color:var(--blue)">清空</small></div>
+      <div class="menu-list" id="footprints">
+        <div class="empty" style="padding:20px 0">还没有足迹，去「发现」逛逛</div>
+      </div>
+
+      <div class="menu-list" style="margin-top:12px">
+        <div class="menu-item" onclick="switchTab('tickets')"><span>我的售后工单</span><span class="arrow">›</span></div>
+        <div class="menu-item" onclick="switchTab('admin')" id="menuAdmin"><span>管理后台</span><span class="arrow">›</span></div>
+        <div class="menu-item" onclick="switchTab('chat')"><span>AI 客服</span><span class="arrow">›</span></div>
+        <div class="menu-item" onclick="logout()"><span>退出登录</span><span class="arrow">›</span></div>
       </div>
       <div style="text-align:center;color:#9ca3af;font-size:11px;margin-top:24px">
-        ShopAssist v2.8 · 本地生活助手
+        ShopAssist v2.9 · 本地生活助手
       </div>
     </section>
 

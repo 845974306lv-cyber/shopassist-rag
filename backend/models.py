@@ -146,6 +146,19 @@ class Faq(Base):
     category: Mapped[str] = mapped_column(String(32), default="通用")
 
 
+class Footprint(Base):
+    """浏览足迹：看过的餐厅、问过的问题（按用户存，最多保留 50 条）。"""
+
+    __tablename__ = "footprints"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    kind: Mapped[str] = mapped_column(String(16), default="restaurant")   # restaurant / question
+    ref: Mapped[str] = mapped_column(String(64), default="")              # 餐厅 id 或空
+    title: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+
 class RefundRecord(Base):
     """退款流水：对接支付渠道后，每一次退款都要留痕（对账、审计用）。"""
 

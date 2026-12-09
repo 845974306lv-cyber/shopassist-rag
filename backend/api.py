@@ -395,6 +395,36 @@ def alerts_check(user: User = Depends(require_roles("admin")),
     return alerting.check_and_notify(db)
 
 
+# ---------------- 足迹 / 个人资料 ----------------
+class FootprintIn(BaseModel):
+    kind: str = "restaurant"
+    ref: str = ""
+    title: str
+
+
+@router.post("/footprints")
+def add_footprint(body: FootprintIn, user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)):
+    return services.add_footprint(db, user.id, body.kind, body.ref, body.title)
+
+
+@router.get("/footprints")
+def get_footprints(limit: int = 20, user: User = Depends(get_current_user),
+                   db: Session = Depends(get_db)):
+    return services.list_footprints(db, user.id, max(1, min(limit, 50)))
+
+
+@router.delete("/footprints")
+def delete_footprints(user: User = Depends(get_current_user),
+                      db: Session = Depends(get_db)):
+    return {"deleted": services.clear_footprints(db, user.id)}
+
+
+@router.get("/profile")
+def profile(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return {"user": _user_dict(user), "stats": services.profile_stats(db, user.id)}
+
+
 # ---------------- AI 对话（登录用户） ----------------
 @router.post("/chat")
 def chat(body: ChatIn, user: User = Depends(get_current_user),
