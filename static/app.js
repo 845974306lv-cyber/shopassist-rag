@@ -761,6 +761,7 @@ function newSession() {
 state.discover = { cuisine: "全部", sort: "recommend", parking: false };
 
 async function loadDiscover() {
+  if (!state.favRefs) await loadFavoriteRefs();
   const d = state.discover;
   const params = new URLSearchParams({
     cuisine: d.cuisine, sort: d.sort,
@@ -769,8 +770,18 @@ async function loadDiscover() {
   try {
     const data = await api("/api/restaurants?" + params.toString());
     const list = data.items || [];
+    state._nearby = null;
+    if (_nearbyCircle && _map) { _map.removeLayer(_nearbyCircle); _nearbyCircle = null; }
+    $("#mapHint").classList.remove("show");
     renderMap(list);
-    $("#restaurantList").innerHTML = list.length ? list.map(r => `
+    renderList(list);
+  } catch (e) {
+    toast("餐厅加载失败：" + e.message);
+  }
+}
+
+function renderList(list, nearby) {
+  $("#restaurantList").innerHTML = list.length ? list.map(r => `
       <div class="rest-card" onclick="openRestaurant('${r.id}')">
         <div class="rest-top">
           <div>
@@ -781,11 +792,9 @@ async function loadDiscover() {
         </div>
         <div class="rest-tags">${(r.tags || []).map(t => `<span class="tag-mini">${esc(t)}</span>`).join("")}</div>
         ${r.parking ? `<div class="rest-park">步行 ${r.parking.walk_min} 分钟可达「${esc(r.parking.name)}」${r.parking.free ? " · 免费" : ""}</div>` : ""}
+        ${nearby && r.distance_from_point_m != null ? `<div class="rest-why">距点击点 ${r.distance_from_point_m}m</div>` : ""}
         <div class="rest-why">${(r.reasons || []).map(esc).join(" · ")}</div>
       </div>`).join("") : `<div class="empty">没有符合条件的餐厅</div>`;
-  } catch (e) {
-    toast("餐厅加载失败：" + e.message);
-  }
 }
 
 function bindDiscoverFilters() {
@@ -847,6 +856,17 @@ async function openRestaurant(id) {
       askQuick(`帮我分析一下「${r.name}」适不适合带家人去，主要看停车和口味`);
     };
     recordFootprint("restaurant", r.id, r.name);
+
+    const favBtn = $("#rFavBtn");
+    const isFav = state.favRefs && state.favRefs.has(r.id);
+    if (favBtn) {
+      favBtn.textContent = isFav ? "已收藏" : "收藏";
+      favBtn.classList.toggle("on", !!isFav);
+      favBtn.onclick = () => toggleFavorite(r);
+    }
+    const routeBtn = $("#rRouteBtn");
+    if (routeBtn) routeBtn.onclick = () => routeTo(r);
+
     $("#restaurantModal").classList.add("show");
   } catch (e) {
     toast("餐厅详情加载失败：" + e.message);
@@ -858,7 +878,13 @@ function closeRestaurant() {
 }
 
 /* ---------------- 地图（Leaflet + 高德瓦片，失败回退 SVG） ---------------- */
-let _map = null, _markerLayer = null;
+let _map = null, _markerLayer = null, _nearbyCircle = null, _routeLine = null;
+
+function parkColor(r) {
+  if (!r.parking) return "#cbd5e1";
+  const d = r.parking.distance_m;
+  return d <= 300 ? "#12a150" : (d <= 600 ? "#d97706" : "#e5484d");
+}
 
 function ensureMap() {
   const el = $("#map");
@@ -881,8 +907,37 @@ function ensureMap() {
     }).addTo(_map);
     L.control.scale({ imperial: false }).addTo(_map);
     _markerLayer = L.layerGroup().addTo(_map);
+
+    // 点击空白处 → 区域搜索
+    _map.on("click", (e) => searchNearby(e.latlng.lat, e.latlng.lng));
   }
   return _map;
+}
+
+async function searchNearby(lat, lng) {
+  try {
+    const data = await api(`/api/restaurants/nearby?lat=${lat}&lng=${lng}&radius=1200`);
+    const items = data.items || [];
+    state._nearby = { lat, lng, items };
+
+    if (_nearbyCircle) { _map.removeLayer(_nearbyCircle); }
+    _nearbyCircle = L.circle([lat, lng], {
+      radius: 1200, color: "#1f6feb", weight: 1, fillColor: "#1f6feb", fillOpacity: 0.08,
+    }).addTo(_map);
+
+    $("#mapHintText").textContent = `1.2km 内 ${items.length} 家餐厅`;
+    $("#mapHint").classList.add("show");
+    renderList(items, true);
+  } catch (e) {
+    toast("区域搜索失败：" + e.message);
+  }
+}
+
+function clearNearby() {
+  state._nearby = null;
+  if (_nearbyCircle && _map) { _map.removeLayer(_nearbyCircle); _nearbyCircle = null; }
+  $("#mapHint").classList.remove("show");
+  loadDiscover();
 }
 
 function renderMap(list) {
@@ -898,7 +953,7 @@ function renderMap(list) {
   (list || []).forEach(r => {
     const ll = [r.lat, r.lng];
     pts.push(ll);
-    L.circleMarker(ll, { radius: 8, color: "#fff", weight: 2, fillColor: "#ff5000", fillOpacity: 1 })
+    L.circleMarker(ll, { radius: 8, color: "#fff", weight: 2, fillColor: parkColor(r), fillOpacity: 1 })
       .bindPopup(`<div><b>${esc(r.name)}</b><br>
         <span style="color:#ff5000;font-weight:600">${r.rating} 分</span>
         · 人均 ¥${r.avg_price}<br>
@@ -967,7 +1022,9 @@ function drawMapSvg(items) {
 /* ---------------- 我的 ---------------- */
 async function loadProfile() {
   try {
-    const [p, fps] = await Promise.all([api("/api/profile"), api("/api/footprints")]);
+    const [p, fps, favs] = await Promise.all([
+      api("/api/profile"), api("/api/footprints"), api("/api/favorites"),
+    ]);
     $("#profileName").textContent = p.user.name;
     $("#profileMeta").textContent = `${p.user.level} · @${p.user.username}`;
     $("#profileAvatar").textContent = p.user.name.slice(0, 1);
@@ -979,6 +1036,14 @@ async function loadProfile() {
 
     const today = new Date().toISOString().slice(5, 10);
     $("#profileToday").textContent = fps.filter(f => f.created_at.startsWith(today)).length;
+
+    const favItems = favs.items || [];
+    $("#favCount").textContent = favItems.length ? `${favItems.length} 家` : "";
+    $("#favorites").innerHTML = favItems.length ? favItems.map(f => `
+      <div class="fav-item" onclick="openRestaurant('${esc(f.ref)}')">
+        <span>${esc(f.title)}</span>
+        <span style="color:#9ca3af;font-size:11px">${esc(f.created_at)}</span>
+      </div>`).join("") : `<div class="empty" style="padding:20px 0">还没有收藏，去「发现」点收藏</div>`;
 
     $("#footprints").innerHTML = fps.length ? fps.map(f => `
       <div class="fp-item" ${f.kind === "restaurant" && f.ref ? `onclick="openRestaurant('${esc(f.ref)}')" style="cursor:pointer"` : ""}>
@@ -995,6 +1060,67 @@ function recordFootprint(kind, ref, title) {
     method: "POST",
     body: JSON.stringify({ kind, ref, title }),
   }).catch(() => {});
+}
+
+async function loadFavoriteRefs() {
+  try {
+    const d = await api("/api/favorites");
+    state.favRefs = new Set(d.refs || []);
+  } catch (e) {
+    state.favRefs = new Set();
+  }
+}
+
+async function toggleFavorite(r) {
+  const on = state.favRefs.has(r.id);
+  try {
+    if (on) {
+      await api("/api/favorites/" + r.id, { method: "DELETE" });
+      state.favRefs.delete(r.id);
+      toast("已取消收藏");
+    } else {
+      await api("/api/favorites", { method: "POST", body: JSON.stringify({ ref: r.id, title: r.name }) });
+      state.favRefs.add(r.id);
+      toast("已加入想去清单");
+    }
+    const btn = $("#rFavBtn");
+    btn.textContent = state.favRefs.has(r.id) ? "已收藏" : "收藏";
+    btn.classList.toggle("on", state.favRefs.has(r.id));
+  } catch (e) {
+    toast("操作失败：" + e.message);
+  }
+}
+
+function currentPoint() {
+  return new Promise(resolve => {
+    const fallback = [30.254, 120.16];
+    if (!navigator.geolocation) return resolve(fallback);
+    const timer = setTimeout(() => resolve(fallback), 2500);
+    navigator.geolocation.getCurrentPosition(
+      p => { clearTimeout(timer); resolve([p.coords.latitude, p.coords.longitude]); },
+      () => { clearTimeout(timer); resolve(fallback); },
+      { timeout: 2000 },
+    );
+  });
+}
+
+async function routeTo(r) {
+  try {
+    const from = await currentPoint();
+    const d = await api(`/api/route?from_lat=${from[0]}&from_lng=${from[1]}&to_lat=${r.lat}&to_lng=${r.lng}`);
+    if (_routeLine && _map) _map.removeLayer(_routeLine);
+    _routeLine = L.polyline([from, [r.lat, r.lng]], {
+      color: "#1f6feb", weight: 4, dashArray: "6 8",
+    }).addTo(_map);
+    _map.fitBounds(_routeLine.getBounds(), { padding: [40, 40] });
+    L.popup().setLatLng([r.lat, r.lng]).setContent(
+      `距您 <b>${d.distance_m}m</b><br>步行约 ${d.walk_min} 分钟 · 骑行 ${d.bike_min} 分钟 · 驾车 ${d.drive_min} 分钟<br>
+       <span style="color:#9ca3af">${d.note}</span>`
+    ).openOn(_map);
+    toast(`约 ${d.distance_m}m，步行 ${d.walk_min} 分钟`);
+  } catch (e) {
+    toast("路线计算失败：" + e.message);
+  }
 }
 
 /* ---------------- 启动 ---------------- */

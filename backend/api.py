@@ -131,6 +131,25 @@ def restaurants(cuisine: str = "全部", max_price: int = 0, min_rating: float =
     return {"meta": discover.meta(), "items": rows, "total": len(rows)}
 
 
+@router.get("/restaurants/nearby")
+def restaurants_nearby(lat: float, lng: float, radius: int = 1200,
+                       user: User = Depends(get_current_user)):
+    """区域搜索：以地图点击点为中心找餐厅。"""
+    from backend import discover
+
+    radius = max(200, min(radius, 5000))
+    return {"center": {"lat": lat, "lng": lng}, "radius": radius,
+            "items": discover.nearby_restaurants(lat, lng, radius)}
+
+
+@router.get("/route")
+def route(from_lat: float, from_lng: float, to_lat: float, to_lng: float,
+          user: User = Depends(get_current_user)):
+    from backend import discover
+
+    return discover.route_estimate(from_lat, from_lng, to_lat, to_lng)
+
+
 @router.get("/restaurants/{rid}")
 def restaurant_detail(rid: str, user: User = Depends(get_current_user)):
     from backend import discover
@@ -393,6 +412,30 @@ def alerts_check(user: User = Depends(require_roles("admin")),
     from backend import alerting
 
     return alerting.check_and_notify(db)
+
+
+# ---------------- 收藏 ----------------
+class FavIn(BaseModel):
+    ref: str
+    title: str = ""
+
+
+@router.get("/favorites")
+def get_favorites(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return {"items": services.list_favorites(db, user.id),
+            "refs": services.favorite_refs(db, user.id)}
+
+
+@router.post("/favorites")
+def add_fav(body: FavIn, user: User = Depends(get_current_user),
+            db: Session = Depends(get_db)):
+    return services.add_favorite(db, user.id, body.ref, body.title)
+
+
+@router.delete("/favorites/{ref}")
+def del_fav(ref: str, user: User = Depends(get_current_user),
+            db: Session = Depends(get_db)):
+    return services.remove_favorite(db, user.id, ref)
 
 
 # ---------------- 足迹 / 个人资料 ----------------

@@ -402,3 +402,20 @@ body {
 .map-wrap .leaflet-popup-content b { font-size: 13px; }
 .map-wrap .leaflet-popup-content a { color: #1f6feb; text-decoration: none; }
 .map-wrap .leaflet-control-attribution { font-size: 10px; }
+
+/* ---------- 地图增强 / 收藏 ---------- */
+.map-hint {
+  position: absolute; left: 12px; top: 12px; z-index: 500;
+  background: rgba(255,255,255,.96); border: 1px solid var(--line);
+  border-radius: 10px; padding: 6px 12px; font-size: 12px; display: none;
+  box-shadow: var(--shadow);
+}
+.map-hint.show { display: flex; gap: 10px; align-items: center; }
+.map-hint a { color: var(--blue); cursor: pointer; }
+.fav-btn {
+  border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 6px 14px; font-size: 12px; cursor: pointer;
+}
+.fav-btn.on { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.fav-item { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; cursor: pointer; }
+.fav-item:last-child { border-bottom: none; }

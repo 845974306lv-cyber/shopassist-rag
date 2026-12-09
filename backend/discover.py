@@ -143,5 +143,33 @@ def nearby_parking(rid: str, limit: int = 5) -> list[dict]:
     return lots
 
 
+def nearby_restaurants(lat: float, lng: float, radius: int = 1000) -> list[dict]:
+    """以某个坐标为中心，找半径内的餐厅，按距离排序。"""
+    items = load_data()["restaurants"]
+    rows = []
+    for r in items:
+        d = _haversine(lat, lng, r["lat"], r["lng"])
+        if d <= radius:
+            summary = _summary(r, [])
+            summary["distance_from_point_m"] = int(d)
+            rows.append((d, summary))
+    rows.sort(key=lambda x: x[0])
+    return [s for _, s in rows]
+
+
+def route_estimate(from_lat: float, from_lng: float,
+                   to_lat: float, to_lng: float) -> dict:
+    """路线估算（直线距离 + 步行/骑行/驾车时间，不做真实路网）。"""
+    d = _haversine(from_lat, from_lng, to_lat, to_lng)
+    return {
+        "distance_m": int(d),
+        "walk_min": max(1, int(d / 75)),          # 75 m/min
+        "bike_min": max(1, int(d / 250)),         # 15 km/h
+        "drive_min": max(1, int(d / 500)),        # 30 km/h 市区
+        "mode": "straight_line",
+        "note": "直线距离估算，未接入真实路网",
+    }
+
+
 def meta() -> dict:
     return load_data().get("meta", {})

@@ -21,7 +21,7 @@ from backend import cache
 from backend.integrations import logistics as logistics_api
 from backend.integrations import payment as payment_api
 from backend.models import (
-    Conversation, Faq, Footprint, KbDocument, KbDocumentVersion, Order, RefundRecord, Ticket, TicketEvent, User,
+    Conversation, Faq, Favorite, Footprint, KbDocument, KbDocumentVersion, Order, RefundRecord, Ticket, TicketEvent, User,
 )
 
 conf = Config()
@@ -631,6 +631,34 @@ def metrics_ab(db: Session) -> dict:
         })
     return {"experiment_enabled": conf._getbool("experiment", "enabled", False),  # noqa: SLF001
             "groups": groups}
+
+
+# ---------------- 收藏 ----------------
+def add_favorite(db: Session, user_id: int, ref: str, title: str) -> dict:
+    exists = db.scalar(select(Favorite).where(Favorite.user_id == user_id, Favorite.ref == ref))
+    if exists is None:
+        db.add(Favorite(user_id=user_id, ref=ref, title=title[:255]))
+        db.commit()
+    return {"ref": ref, "fav": True}
+
+
+def remove_favorite(db: Session, user_id: int, ref: str) -> dict:
+    n = db.query(Favorite).filter(Favorite.user_id == user_id, Favorite.ref == ref).delete()
+    db.commit()
+    return {"deleted": int(n), "ref": ref, "fav": False}
+
+
+def list_favorites(db: Session, user_id: int) -> list[dict]:
+    rows = list(db.scalars(
+        select(Favorite).where(Favorite.user_id == user_id)
+        .order_by(Favorite.created_at.desc())
+    ))
+    return [{"ref": f.ref, "title": f.title,
+             "created_at": f.created_at.strftime("%m-%d %H:%M")} for f in rows]
+
+
+def favorite_refs(db: Session, user_id: int) -> list[str]:
+    return list(db.scalars(select(Favorite.ref).where(Favorite.user_id == user_id)))
 
 
 # ---------------- 足迹与个人资料 ----------------

@@ -82,10 +82,13 @@
       <div class="map-wrap">
         <div id="map" class="map-canvas"></div>
         <svg id="mapSvg" class="map-svg" style="display:none" viewBox="0 0 640 260" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="map-hint" id="mapHint"><span id="mapHintText"></span><a onclick="clearNearby()">清除</a></div>
         <div class="map-legend">
-          <span><i class="rest"></i>餐厅</span>
+          <span><i class="rest" style="background:#12a150"></i>停车≤300m</span>
+          <span><i class="rest" style="background:#d97706"></i>≤600m</span>
+          <span><i class="rest" style="background:#e5484d"></i>较远</span>
           <span><i class="park"></i>停车场</span>
-          <span>可缩放拖动，点标记看详情</span>
+          <span>点地图空白处搜索附近</span>
         </div>
       </div>
       <div class="filter-row" id="cuisineFilters">
@@ -138,6 +141,11 @@
         <div class="stat-cell"><div class="n">-</div><div class="t">工单</div></div>
         <div class="stat-cell"><div class="n">-</div><div class="t">处理中</div></div>
         <div class="stat-cell"><div class="n">-</div><div class="t">足迹</div></div>
+      </div>
+
+      <div class="section-title">我的收藏 <small id="favCount"></small></div>
+      <div class="menu-list" id="favorites">
+        <div class="empty" style="padding:20px 0">还没有收藏，去「发现」点收藏</div>
       </div>
 
       <div class="section-title">最近足迹 <small id="clearFp" style="cursor:pointer;color:var(--blue)">清空</small></div>
@@ -326,6 +334,8 @@
       <div id="rBody"></div>
       <div class="modal-actions" style="margin-top:16px">
         <button class="btn" onclick="closeRestaurant()">关闭</button>
+        <button class="btn" id="rFavBtn">收藏</button>
+        <button class="btn" id="rRouteBtn">路线</button>
         <button class="btn primary" id="rAskBtn">问 AI 这家店</button>
       </div>
     </div>
