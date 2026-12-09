@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopAssist · 售后智能客服</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 登录页 -->
+    <div class="login-mask" id="loginMask">
+      <div class="login-card">
+        <div class="brand" style="justify-content:center;margin-bottom:6px">
+          <div class="brand-mark">S</div>
+          <div class="brand-title">ShopAssist</div>
+        </div>
+        <div class="login-sub">售后智能客服 · 登录后使用</div>
+        <div class="form-row" style="margin-top:18px">
+          <label>账号</label>
+          <input id="loginUser" value="xiaomei" autocomplete="username" />
+        </div>
+        <div class="form-row">
+          <label>密码</label>
+          <input id="loginPass" type="password" value="123456" autocomplete="current-password" />
+        </div>
+        <button class="btn primary" style="width:100%;margin-top:6px" id="loginBtn">登 录</button>
+        <div class="login-demo">
+          演示账号：<b>xiaomei</b> / 123456（用户）<br />
+          <b>agent</b> / 123456（客服） · <b>admin</b> / 123456（管理员）
+        </div>
+      </div>
+    </div>
+    <!-- 顶部 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+          <div class="brand-title">ShopAssist</div>
+          <div class="brand-sub">售后智能客服 · AI + 人工</div>
+        </div>
+      </div>
+      <div class="user-chip">
+        <div class="avatar" id="avatar">美</div>
+        <div>
+          <div id="userName" style="font-size:13px;font-weight:600">--</div>
+          <div class="user-level" id="userLevel">--</div>
+        </div>
+        <span id="logoutBtn" title="退出登录" style="margin-left:6px;color:var(--sub);cursor:pointer">⎋</span>
+      </div>
+    </header>
+
+    <!-- 首页 -->
+    <section class="page active" id="page-home">
+      <div class="banner-row" id="banners"></div>
+
+      <div class="section-title">我要办理 <small>售后自助</small></div>
+      <div class="quick-grid" id="quickEntries"></div>
+
+      <div class="section-title">待处理 <small id="todoCount"></small></div>
+      <div class="todo-card" onclick="switchTab('tickets')">
+        <div class="todo-left">
+          <span class="dot"></span>
+          <div>
+            <div style="font-weight:600" id="todoTitle">加载中…</div>
+            <div style="font-size:12px;color:var(--sub)" id="todoDesc"></div>
+          </div>
+        </div>
+        <span style="color:var(--sub)">›</span>
+      </div>
+
+      <div class="section-title">热门问题 <small>点击直接问 AI</small></div>
+      <div class="chip-row" id="hotQuestions"></div>
+    </section>
+
+    <!-- 订单 -->
+    <section class="page" id="page-orders">
+      <div class="filter-row" id="orderFilters">
+        <div class="filter active" data-status="全部">全部</div>
+        <div class="filter" data-status="待发货">待发货</div>
+        <div class="filter" data-status="已发货">已发货</div>
+        <div class="filter" data-status="已签收">已签收</div>
+        <div class="filter" data-status="已完成">已完成</div>
+        <div class="filter" data-status="已退款">已退款</div>
+      </div>
+      <div id="orderList"></div>
+    </section>
+
+    <!-- 售后 -->
+    <section class="page" id="page-tickets">
+      <div class="filter-row" id="ticketFilters">
+        <div class="filter active" data-status="全部">全部</div>
+        <div class="filter" data-status="待审核">待审核</div>
+        <div class="filter" data-status="处理中">处理中</div>
+        <div class="filter" data-status="待寄回">待寄回</div>
+        <div class="filter" data-status="退款中">退款中</div>
+        <div class="filter" data-status="已完成">已完成</div>
+      </div>
+      <div id="ticketList"></div>
+    </section>
+
+    <!-- 客服 -->
+    <section class="page" id="page-chat">
+      <div class="chat-wrap">
+        <div class="chat-list" id="chatList">
+          <div class="msg bot">
+            <div class="bubble">你好，我是 ShopAssist 售后助手。可以问我退款、退货、运费、发票、价保等问题，也可以直接发订单号查物流。</div>
+          </div>
+        </div>
+        <div class="quick-chips">
+          <span class="chip" onclick="newSession()">＋ 新会话</span>
+          <span class="chip" data-q="退款多久到账">退款多久到账</span>
+          <span class="chip" data-q="退货运费谁承担">退货运费谁承担</span>
+          <span class="chip" data-q="七天无理由怎么算">七天无理由怎么算</span>
+          <span class="chip" data-q="发票怎么开">发票怎么开</span>
+        </div>
+        <div class="chat-input">
+          <input id="chatInput" type="text" placeholder="输入问题，回车发送…" autocomplete="off" />
+          <button class="btn primary" id="sendBtn">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 管理 -->
+    <section class="page" id="page-admin">
+      <div class="metric-grid" id="metricGrid"></div>
+
+      <div class="section-title">系统健康 <small id="healthSummary"></small></div>
+      <div class="metric-grid" id="healthGrid"></div>
+
+      <div class="section-title">近 7 天趋势 <small id="trendSummary"></small></div>
+      <div class="chart" id="trendChart"></div>
+      <div class="chart-legend">
+        <span><i style="background:#ff7a18"></i>会话</span>
+        <span><i style="background:#1f6feb"></i>工单</span>
+      </div>
+      <div id="distBox" class="chip-row" style="margin-top:10px"></div>
+
+      <div class="section-title">A/B 实验 <small>按检索模式对比</small></div>
+      <table class="table" id="abTable">
+        <thead><tr><th>分组</th><th>检索模式</th><th>会话数</th><th>平均延迟</th><th>失败率</th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="section-title">告警 <small id="alertSummary"></small></div>
+      <div id="alertBox"></div>
+
+      <div class="section-title">会话质检 <small>可疑/失败的回答</small></div>
+      <table class="table" id="convTable">
+        <thead><tr><th>问题</th><th>路由</th><th>质量</th><th>耗时</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="section-title">知识库 <small id="kbSummary"></small></div>
+      <div style="display:flex;gap:10px;margin-bottom:10px;align-items:center;flex-wrap:wrap">
+        <input type="file" id="kbFile" accept=".md,.txt,.pdf,.docx" style="font-size:12px" />
+        <button class="btn primary small" id="uploadBtn">上传文档</button>
+        <button class="btn primary small" id="rebuildBtn">重建索引</button>
+        <button class="btn small" onclick="loadAdmin()">刷新</button>
+      </div>
+      <table class="table" id="kbTable">
+        <thead><tr><th>文档</th><th>标题</th><th>子块数</th><th>版本</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="section-title">待处理工单 <small>模拟客服后台</small></div>
+      <table class="table" id="adminTicketTable">
+        <thead><tr><th>工单号</th><th>类型</th><th>状态</th><th>订单</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="section-title">退款流水 <small>对接支付渠道的留痕</small></div>
+      <table class="table" id="refundTable">
+        <thead><tr><th>订单号</th><th>金额</th><th>渠道</th><th>流水号</th><th>状态</th><th>时间</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- 底部导航 -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="nav-item active" data-tab="home"><span class="ico">🏠</span>首页</div>
+      <div class="nav-item" data-tab="orders"><span class="ico">📋</span>订单</div>
+      <div class="nav-item" data-tab="tickets"><span class="ico">🛠️</span>售后</div>
+      <div class="nav-item" data-tab="chat"><span class="ico">💬</span>客服</div>
+      <div class="nav-item" data-tab="admin" id="navAdmin"><span class="ico">📊</span>管理</div>
+    </div>
+  </nav>
+
+  <!-- 弹窗：申请售后 -->
+  <div class="modal-mask" id="ticketModal">
+    <div class="modal">
+      <h3>申请售后</h3>
+      <div class="hint" id="ticketOrderHint"></div>
+      <div class="form-row">
+        <label>售后类型</label>
+        <select id="ticketType">
+          <option>退款</option><option>退货</option><option>换货</option>
+          <option>价保</option><option>发票</option><option>物流</option><option>投诉</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>问题描述</label>
+        <textarea id="ticketDesc" placeholder="例如：耳机左耳有电流声，申请退货退款"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal()">取消</button>
+        <button class="btn primary" onclick="submitTicket()">提交申请</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：工单详情 -->
+  <div class="modal-mask" id="detailModal">
+    <div class="modal">
+      <h3 id="detailTitle">工单详情</h3>
+      <div class="hint" id="detailHint"></div>
+      <div class="timeline" id="detailTimeline"></div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button class="btn" onclick="closeDetail()">关闭</button>
+        <button class="btn primary" id="detailActionBtn" onclick="doTicketAction()">推进到下一步</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：物流轨迹 -->
+  <div class="modal-mask" id="trackingModal">
+    <div class="modal">
+      <h3 id="trackingTitle">物流轨迹</h3>
+      <div class="hint" id="trackingHint"></div>
+      <div class="timeline" id="trackingTimeline"></div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button class="btn" onclick="closeTracking()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

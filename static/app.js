@@ -1,0 +1,696 @@
+/* ShopAssist 前端：原生 JS，无框架。
+   五个页签：首页 / 订单 / 售后 / 客服 / 管理
+   数据全部走 /api/* 接口。 */
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+const state = {
+  tab: "home",
+  orders: [],
+  tickets: [],
+  currentOrder: null,
+  currentTicket: null,
+  sessionId: null,
+  chatBusy: false,
+  token: localStorage.getItem("sa_token") || "",
+  user: null,
+};
+
+/* ---------------- 通用 ---------------- */
+async function api(path, options = {}) {
+  const headers = { "Content-Type": "application/json" };
+  if (state.token) headers["Authorization"] = "Bearer " + state.token;
+  const res = await fetch(path, { headers, ...options });
+  if (res.status === 401) {
+    showLogin();
+    throw new Error("请先登录");
+  }
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { msg = (await res.json()).detail || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/* ---------------- 登录 ---------------- */
+function showLogin() {
+  state.token = "";
+  state.user = null;
+  localStorage.removeItem("sa_token");
+  $("#loginMask").classList.add("show");
+}
+
+async function doLogin() {
+  const username = $("#loginUser").value.trim();
+  const password = $("#loginPass").value;
+  if (!username || !password) return toast("请输入账号和密码");
+  try {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "登录失败");
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem("sa_token", data.token);
+    applyUser();
+    $("#loginMask").classList.remove("show");
+    switchTab("home");
+    toast(`欢迎，${data.user.name}`);
+  } catch (e) {
+    toast("登录失败：" + e.message);
+  }
+}
+
+function logout() {
+  showLogin();
+  toast("已退出登录");
+}
+
+function applyUser() {
+  const u = state.user;
+  if (!u) return;
+  $("#userName").textContent = u.name;
+  $("#userLevel").textContent = u.role === "admin" ? "管理员" : (u.role === "agent" ? "客服" : u.level);
+  $("#avatar").textContent = u.name.slice(0, 1);
+  const isStaff = u.role === "admin" || u.role === "agent";
+  $("#navAdmin").style.display = isStaff ? "" : "none";
+}
+
+async function bootstrap() {
+  $("#loginBtn").addEventListener("click", doLogin);
+  $("#loginPass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+  $("#logoutBtn").addEventListener("click", logout);
+
+  // 支持深链：?token=<jwt>&tab=orders（便于截图/直达，生产可去掉 token）
+  const params = new URLSearchParams(location.search);
+  const urlToken = params.get("token");
+  const urlTab = params.get("tab");
+  if (urlToken) {
+    state.token = urlToken;
+    localStorage.setItem("sa_token", urlToken);
+    params.delete("token");
+    const qs = params.toString();
+    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+  }
+
+  if (!state.token) return showLogin();
+  try {
+    const me = await api("/api/auth/me");
+    state.user = me;
+    applyUser();
+    switchTab(urlTab && ["home", "orders", "tickets", "chat", "admin"].includes(urlTab) ? urlTab : "home");
+  } catch (e) {
+    showLogin();
+  }
+}
+
+/* ---------------- 页签 ---------------- */
+function switchTab(name) {
+  if (name === "admin" && state.user && !["admin", "agent"].includes(state.user.role)) {
+    toast("仅客服/管理员可访问");
+    return;
+  }
+  state.tab = name;
+  $$(".page").forEach(p => p.classList.remove("active"));
+  $$(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.tab === name));
+  const page = $(`#page-${name}`);
+  if (page) page.classList.add("active");
+  if (name === "home") loadHome();
+  if (name === "orders") loadOrders();
+  if (name === "tickets") loadTickets();
+  if (name === "admin") loadAdmin();
+  if (name === "chat") setTimeout(() => $("#chatInput").focus(), 50);
+}
+
+/* ---------------- 首页 ---------------- */
+async function loadHome() {
+  try {
+    const data = await api("/api/home");
+    if (data.user) {
+      $("#userName").textContent = data.user.name;
+      $("#userLevel").textContent = data.user.level;
+      $("#avatar").textContent = data.user.name.slice(0, 1);
+    }
+
+    $("#banners").innerHTML = data.banners.map(b => `
+      <div class="banner" style="background:linear-gradient(135deg, ${b.color}, ${b.color}cc)">
+        <b>${esc(b.title)}</b><span>${esc(b.desc)}</span>
+      </div>`).join("");
+
+    $("#quickEntries").innerHTML = data.quick_entries.map(q => `
+      <div class="quick" onclick="askQuick('${esc(q.name)}')">
+        <div class="icon">${q.icon}</div><div class="name">${esc(q.name)}</div>
+      </div>`).join("");
+
+    $("#hotQuestions").innerHTML = data.hot_questions.map(q => `
+      <span class="chip" onclick="askQuick('${esc(q.question)}')">${esc(q.question)}</span>`).join("");
+
+    const pending = data.stats.tickets_pending || 0;
+    $("#todoTitle").textContent = pending ? `${pending} 个售后处理中` : "暂无待处理售后";
+    $("#todoDesc").textContent = pending ? "点击查看进度，或联系客服催办" : "有问题随时找 AI 客服";
+    $("#todoCount").textContent = pending ? `${pending} 单` : "";
+  } catch (e) {
+    toast("首页加载失败：" + e.message);
+  }
+}
+
+function askQuick(text) {
+  switchTab("chat");
+  $("#chatInput").value = text;
+  sendChat();
+}
+
+/* ---------------- 订单 ---------------- */
+async function loadOrders(status = "全部") {
+  try {
+    state.orders = await api(`/api/orders?status=${encodeURIComponent(status)}`);
+    renderOrders();
+  } catch (e) {
+    toast("订单加载失败：" + e.message);
+  }
+}
+
+function renderOrders() {
+  const box = $("#orderList");
+  if (!state.orders.length) {
+    box.innerHTML = `<div class="empty">该状态下暂无订单</div>`;
+    return;
+  }
+  box.innerHTML = state.orders.map(o => `
+    <div class="order-card">
+      <div class="order-head">
+        <span class="shop">${esc(o.shop_name)}</span>
+        <span class="status s-${o.status}">${esc(o.status)}</span>
+      </div>
+      <div class="order-body">
+        <div class="thumb">📦</div>
+        <div class="order-info">
+          <div class="item-name">${esc(o.item_name)}</div>
+          <div class="item-spec">${esc(o.spec)} × ${o.quantity}</div>
+          <div class="order-meta">
+            <span>${esc(o.created_at)}</span>
+            <span class="amount">¥${o.amount.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>
+      ${o.logistics_no ? `<div class="order-meta" style="margin-top:8px">
+          <span>${esc(o.carrier)} ${esc(o.logistics_no)}</span>
+          <span>已发货</span></div>` : ""}
+      <div class="order-actions">
+        ${o.logistics_no ? `<button class="btn small" onclick="openTracking('${o.order_no}')">查看物流</button>` : ""}
+        ${o.status !== "已退款" ? `<button class="btn small" onclick="openTicketModal('${o.order_no}')">申请售后</button>` : ""}
+        <button class="btn small primary" onclick="askQuick('订单 ${o.order_no} 的物流到哪了')">问客服</button>
+      </div>
+    </div>`).join("");
+}
+
+async function openTracking(orderNo) {
+  try {
+    const t = await api(`/api/orders/${orderNo}/tracking`);
+    $("#trackingTitle").textContent = `物流轨迹 · ${t.carrier}`;
+    $("#trackingHint").textContent = `${t.order_no} · 运单号 ${t.logistics_no || "-"} · 来源 ${t.provider}`;
+    const list = t.events || [];
+    $("#trackingTimeline").innerHTML = list.map((e, i) => `
+      <div class="tl-item done">
+        <span class="tl-dot"></span>
+        <div class="tl-status">${esc(e.status)}</div>
+        <div class="tl-note">${esc(e.desc)}</div>
+        <div class="tl-time">${esc(e.time)}</div>
+      </div>`).join("");
+    $("#trackingModal").classList.add("show");
+  } catch (e) {
+    toast("物流查询失败：" + e.message);
+  }
+}
+
+function closeTracking() {
+  $("#trackingModal").classList.remove("show");
+}
+
+$$("#orderFilters .filter").forEach(f => {  f.addEventListener("click", () => {
+    $$("#orderFilters .filter").forEach(x => x.classList.remove("active"));
+    f.classList.add("active");
+    loadOrders(f.dataset.status);
+  });
+});
+
+/* ---------------- 申请售后 ---------------- */
+function openTicketModal(orderNo) {
+  state.currentOrder = orderNo;
+  $("#ticketOrderHint").textContent = `订单号：${orderNo}`;
+  $("#ticketDesc").value = "";
+  $("#ticketModal").classList.add("show");
+}
+
+function closeModal() {
+  $("#ticketModal").classList.remove("show");
+}
+
+async function submitTicket() {
+  const type = $("#ticketType").value;
+  const description = $("#ticketDesc").value.trim();
+  if (!description) return toast("请填写问题描述");
+  try {
+    const data = await api("/api/tickets", {
+      method: "POST",
+      body: JSON.stringify({
+        order_no: state.currentOrder,
+        type,
+        reason: description.slice(0, 40),
+        description,
+      }),
+    });
+    closeModal();
+    toast(`提交成功，工单 ${data.ticket_no}`);
+    switchTab("tickets");
+  } catch (e) {
+    toast("提交失败：" + e.message);
+  }
+}
+
+/* ---------------- 售后工单 ---------------- */
+async function loadTickets(status = "全部") {
+  try {
+    state.tickets = await api(`/api/tickets?status=${encodeURIComponent(status)}`);
+    renderTickets();
+  } catch (e) {
+    toast("工单加载失败：" + e.message);
+  }
+}
+
+function renderTickets() {
+  const box = $("#ticketList");
+  if (!state.tickets.length) {
+    box.innerHTML = `<div class="empty">暂无售后工单</div>`;
+    return;
+  }
+  box.innerHTML = state.tickets.map(t => `
+    <div class="ticket-card" onclick="openTicketDetail('${t.ticket_no}')">
+      <div class="ticket-head">
+        <span class="ticket-no">${esc(t.ticket_no)}</span>
+        <span class="badge b-${t.status}">${esc(t.status)}</span>
+      </div>
+      <div class="ticket-title">${esc(t.type)} · ${esc(t.reason)}</div>
+      <div class="ticket-desc">${esc(t.description)}</div>
+      <div class="order-meta" style="margin-top:10px">
+        <span>${esc(t.created_at)} · 处理人 ${esc(t.assignee)}</span>
+        <span>¥${t.amount.toFixed(2)}</span>
+      </div>
+    </div>`).join("");
+}
+
+$$("#ticketFilters .filter").forEach(f => {
+  f.addEventListener("click", () => {
+    $$("#ticketFilters .filter").forEach(x => x.classList.remove("active"));
+    f.classList.add("active");
+    loadTickets(f.dataset.status);
+  });
+});
+
+async function openTicketDetail(ticketNo) {
+  try {
+    const t = await api(`/api/tickets/${ticketNo}`);
+    state.currentTicket = t;
+    $("#detailTitle").textContent = `${t.type} · ${t.status}`;
+    $("#detailHint").textContent = `订单 ${t.order ? t.order.order_no : "-"} · ${t.created_at}`;
+    $("#detailTimeline").innerHTML = (t.events || []).map((e, i, arr) => `
+      <div class="tl-item ${i === arr.length - 1 ? "done" : "done"}">
+        <span class="tl-dot"></span>
+        <div class="tl-status">${esc(e.status)}</div>
+        <div class="tl-note">${esc(e.note)}</div>
+        <div class="tl-time">${esc(e.created_at)} · ${esc(e.operator)}</div>
+      </div>`).join("");
+    const btn = $("#detailActionBtn");
+    if (t.actions && t.actions.length) {
+      btn.style.display = "";
+      btn.dataset.action = t.actions[0];
+      btn.textContent = actionLabel(t.actions[0]);
+    } else {
+      btn.style.display = "none";
+    }
+    $("#detailModal").classList.add("show");
+  } catch (e) {
+    toast("工单加载失败：" + e.message);
+  }
+}
+
+function actionLabel(action) {
+  return {
+    approve: "审核通过", reject: "驳回", cancel: "取消申请",
+    ship_back: "通知寄回", refund: "直接退款", received: "确认收货",
+    refunded: "完成退款",
+  }[action] || action;
+}
+
+function closeDetail() {
+  $("#detailModal").classList.remove("show");
+}
+
+async function doTicketAction() {
+  const btn = $("#detailActionBtn");
+  const action = btn.dataset.action;
+  if (!action) return;
+  try {
+    await api(`/api/tickets/${state.currentTicket.ticket_no}/action`, {
+      method: "POST",
+      body: JSON.stringify({ action, operator: "客服" }),
+    });
+    closeDetail();
+    toast("操作成功");
+    loadTickets();
+    loadHome();
+  } catch (e) {
+    toast("操作失败：" + e.message);
+  }
+}
+
+/* ---------------- 客服对话 ---------------- */
+function addMsg(text, cls) {
+  const wrap = document.createElement("div");
+  wrap.className = "msg " + cls;
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  $("#chatList").appendChild(wrap);
+  $("#chatList").scrollTop = $("#chatList").scrollHeight;
+  return bubble;
+}
+
+async function sendChat() {
+  if (state.chatBusy) return;
+  const input = $("#chatInput");
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = "";
+  state.chatBusy = true;
+  $("#sendBtn").disabled = true;
+
+  addMsg(q, "user");
+  const bubble = addMsg("", "bot");
+  let text = "";
+
+  try {
+    const resp = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + state.token,
+      },
+      body: JSON.stringify({ query: q, session_id: state.sessionId }),
+    });
+    if (resp.status === 401) { showLogin(); return; }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split("\n\n");
+      buf = parts.pop();
+      for (const part of parts) {
+        const raw = part.replace(/^data:\s*/, "").trim();
+        if (!raw) continue;
+        let ev;
+        try { ev = JSON.parse(raw); } catch (e) { continue; }
+        if (ev.type === "token") {
+          text += ev.content;
+          bubble.textContent = text;
+        } else if (ev.type === "sources" && ev.sources && ev.sources.length) {
+          const box = document.createElement("div");
+          box.className = "sources";
+          box.innerHTML = ev.sources
+            .map(s => `<span>${esc(s.title || s.source || "")}</span>`).join("");
+          bubble.parentElement.appendChild(box);
+        } else if (ev.type === "session") {
+          state.sessionId = ev.session_id;
+        } else if (ev.type === "error") {
+          bubble.textContent = "出错了：" + ev.message;
+        }
+      }
+      $("#chatList").scrollTop = $("#chatList").scrollHeight;
+    }
+  } catch (e) {
+    bubble.textContent = "请求失败：" + e.message;
+  } finally {
+    state.chatBusy = false;
+    $("#sendBtn").disabled = false;
+    input.focus();
+  }
+}
+
+$("#sendBtn").addEventListener("click", sendChat);
+$("#chatInput").addEventListener("keydown", e => { if (e.key === "Enter") sendChat(); });
+$$(".quick-chips .chip").forEach(c => c.addEventListener("click", () => {
+  $("#chatInput").value = c.dataset.q;
+  sendChat();
+}));
+
+/* ---------------- 管理 ---------------- */
+async function loadAdmin() {
+  try {
+    const [m, docs, tickets, health, refunds, trend, alertsData, convs, ab] = await Promise.all([
+      api("/api/metrics"), api("/api/kb/docs"), api("/api/tickets"),
+      api("/api/health/deep"), api("/api/refunds"),
+      api("/api/metrics/trend"), api("/api/alerts"), api("/api/conversations"),
+      api("/api/metrics/ab"),
+    ]);
+
+    $("#metricGrid").innerHTML = [
+      ["今日会话", m.conversations_today],
+      ["累计会话", m.conversations_total],
+      ["处理中工单", m.tickets_pending],
+      ["平均响应", m.avg_latency_ms + "ms"],
+    ].map(([k, v]) => `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+
+    $("#kbSummary").textContent = `${docs.length} 篇文档`;
+    const isAdmin = state.user && state.user.role === "admin";
+    $("#kbTable tbody").innerHTML = docs.map(d => `
+      <tr>
+        <td>${esc(d.source)}</td>
+        <td>${esc(d.title)}</td>
+        <td>${d.chunks}</td>
+        <td>v${d.version || 1}</td>
+        <td><span class="badge b-已完成">${esc(d.status)}</span></td>
+        <td>${esc(d.updated_at)}</td>
+        <td>${isAdmin ? `
+          <button class="btn small" onclick="rollbackDoc('${esc(d.source)}')">回滚</button>
+          <button class="btn small" onclick="deleteDoc('${esc(d.source)}')">删除</button>` : "-"}</td>
+      </tr>`).join("");
+
+    const pending = tickets.filter(t => ["待审核", "处理中", "待寄回", "退款中"].includes(t.status));
+    $("#adminTicketTable tbody").innerHTML = pending.length ? pending.map(t => `
+      <tr>
+        <td>${esc(t.ticket_no)}</td>
+        <td>${esc(t.type)}</td>
+        <td><span class="badge b-${t.status}">${esc(t.status)}</span></td>
+        <td>${esc(t.order ? t.order.order_no : "-")}</td>
+        <td>
+          <button class="btn small primary" onclick="adminAction('${t.ticket_no}','approve')">通过</button>
+          <button class="btn small" onclick="adminAction('${t.ticket_no}','reject')">驳回</button>
+        </td>
+      </tr>`).join("") : `<tr><td colspan="5" class="empty">没有待处理工单</td></tr>`;
+
+    $("#healthSummary").textContent = health.status === "ok" ? "全部正常" : "存在异常";
+    $("#healthGrid").innerHTML = health.checks.map(c => `
+      <div class="metric">
+        <div class="k">${c.ok ? "✅" : "❌"} ${esc(c.name)}</div>
+        <div class="v" style="font-size:12px;font-weight:500;color:var(--sub);line-height:1.5">${esc(c.detail)}</div>
+      </div>`).join("");
+
+    $("#refundTable tbody").innerHTML = refunds.length ? refunds.map(r => `
+      <tr>
+        <td>${esc(r.order_no)}</td>
+        <td>¥${r.amount.toFixed(2)}</td>
+        <td>${esc(r.channel)}</td>
+        <td style="font-size:11px">${esc(r.transaction_id)}</td>
+        <td><span class="badge ${r.status === "success" ? "b-已完成" : "b-已驳回"}">${esc(r.status)}</span></td>
+        <td>${esc(r.created_at)}</td>
+      </tr>`).join("") : `<tr><td colspan="6" class="empty">暂无退款流水（完成一笔退款后会出现在这里）</td></tr>`;
+
+    renderTrend(trend);
+    renderAlerts(alertsData);
+    renderConversations(convs);
+    renderAB(ab);
+  } catch (e) {
+    toast("管理页加载失败：" + e.message);
+  }
+}
+
+async function adminAction(ticketNo, action) {
+  try {
+    await api(`/api/tickets/${ticketNo}/action`, {
+      method: "POST",
+      body: JSON.stringify({ action, operator: "客服" }),
+    });
+    toast("操作成功");
+    loadAdmin();
+  } catch (e) {
+    toast("操作失败：" + e.message);
+  }
+}
+
+$("#rebuildBtn").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/kb/rebuild", { method: "POST" });
+    toast(r.message || "已开始重建");
+  } catch (e) {
+    toast("重建失败：" + e.message);
+  }
+});
+
+$("#uploadBtn").addEventListener("click", uploadDoc);
+
+async function uploadDoc() {
+  const f = $("#kbFile").files[0];
+  if (!f) return toast("请先选择一个文件（md/txt/pdf/docx）");
+  const fd = new FormData();
+  fd.append("file", f);
+  try {
+    const res = await fetch("/api/kb/upload", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + state.token },
+      body: fd,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "上传失败");
+    toast(`已上传：${data.source}，切块 ${data.chunks} 个，后台重建中`);
+    $("#kbFile").value = "";
+    loadAdmin();
+  } catch (e) {
+    toast("上传失败：" + e.message);
+  }
+}
+
+async function deleteDoc(source) {
+  if (!confirm(`确定删除 ${source}？删除后会重建索引。`)) return;
+  try {
+    await api("/api/kb/docs/" + encodeURIComponent(source), { method: "DELETE" });
+    toast("已删除");
+    loadAdmin();
+  } catch (e) {
+    toast("删除失败：" + e.message);
+  }
+}
+
+function renderTrend(t) {
+  const max = Math.max(1, ...t.series.map(s => Math.max(s.conversations, s.tickets)));
+  $("#trendSummary").textContent = `${t.series.length} 天`;
+  $("#trendChart").innerHTML = t.series.map(s => {
+    const h1 = Math.max(3, Math.round(s.conversations / max * 88));
+    const h2 = Math.max(3, Math.round(s.tickets / max * 88));
+    return `
+      <div class="col">
+        <div class="bars">
+          <div class="bar conv" style="height:${h1}px" title="会话 ${s.conversations}"></div>
+          <div class="bar tk" style="height:${h2}px" title="工单 ${s.tickets}"></div>
+        </div>
+        <div class="x">${esc(s.date)}</div>
+      </div>`;
+  }).join("") || `<div class="empty">暂无数据</div>`;
+
+  const dist = [];
+  Object.entries(t.route_dist || {}).forEach(([k, v]) => dist.push(`<span class="chip">路由 · ${esc(k)} ${v}</span>`));
+  Object.entries(t.ticket_dist || {}).forEach(([k, v]) => dist.push(`<span class="chip">工单 · ${esc(k)} ${v}</span>`));
+  $("#distBox").innerHTML = dist.join("") || `<span class="chip">暂无分布数据</span>`;
+}
+
+function renderAlerts(a) {
+  $("#alertSummary").textContent = a.alerts.length ? `${a.alerts.length} 条` : "正常";
+  $("#alertBox").innerHTML = a.alerts.length ? a.alerts.map(x => `
+    <div class="alert-item ${x.level}">
+      <span class="dot2"></span>
+      <div>
+        <div class="t">${esc(x.title)}</div>
+        <div class="d">${esc(x.detail)}</div>
+      </div>
+    </div>`).join("") : `<div class="ok-box">✅ 当前没有告警，系统运行正常</div>`;
+}
+
+function renderConversations(list) {
+  const rows = list.filter(c => c.quality !== "ok" || !c.reviewed).slice(0, 10);
+  $("#convTable tbody").innerHTML = rows.length ? rows.map(c => `
+    <tr>
+      <td>${esc(c.question).slice(0, 28)}</td>
+      <td>${esc(c.route)}</td>
+      <td><span class="badge ${c.quality === "bad" ? "b-已驳回" : "b-待审核"}">${esc(c.quality)}</span></td>
+      <td>${c.latency_ms}ms</td>
+      <td>${esc(c.created_at)}</td>
+      <td><button class="btn small" onclick="reviewConv(${c.id})">${c.reviewed ? "已处理" : "标记已处理"}</button></td>
+    </tr>`).join("") : `<tr><td colspan="6" class="empty">暂无需要复核的会话</td></tr>`;
+}
+
+async function reviewConv(id) {
+  try {
+    await api(`/api/conversations/${id}/review`, {
+      method: "POST",
+      body: JSON.stringify({ reviewed: true, note: "已人工复核" }),
+    });
+    toast("已标记");
+    loadAdmin();
+  } catch (e) {
+    toast("操作失败：" + e.message);
+  }
+}
+
+function renderAB(ab) {
+  const rows = ab.groups || [];
+  $("#abTable tbody").innerHTML = rows.length ? rows.map(g => `
+    <tr>
+      <td>${esc(g.variant)}</td>
+      <td>${esc(g.mode)}</td>
+      <td>${g.count}</td>
+      <td>${g.avg_latency_ms}ms</td>
+      <td>${(g.bad_ratio * 100).toFixed(1)}%</td>
+    </tr>`).join("") : `<tr><td colspan="5" class="empty">暂无数据（对话后自动统计）</td></tr>`;
+}
+
+async function rollbackDoc(source) {
+  try {
+    const versions = await api(`/api/kb/docs/${encodeURIComponent(source)}/versions`);
+    if (!versions || versions.length < 2) return toast("没有可回滚的历史版本");
+    const target = versions[1];        // 最近的一版历史
+    if (!confirm(`把 ${source} 回滚到 v${target.version}？`)) return;
+    await api(`/api/kb/docs/${encodeURIComponent(source)}/rollback`, {
+      method: "POST",
+      body: JSON.stringify({ version: target.version }),
+    });
+    toast(`已回滚到 v${target.version}`);
+    loadAdmin();
+  } catch (e) {
+    toast("回滚失败：" + e.message);
+  }
+}
+
+function newSession() {
+  state.sessionId = null;
+  $("#chatList").innerHTML = `
+    <div class="msg bot"><div class="bubble">新会话已开始，之前的上下文不会带入。有什么可以帮你？</div></div>`;
+  toast("已开启新会话");
+}
+
+/* ---------------- 启动 ---------------- */
+$$(".nav-item").forEach(n => n.addEventListener("click", () => switchTab(n.dataset.tab)));
+bootstrap();

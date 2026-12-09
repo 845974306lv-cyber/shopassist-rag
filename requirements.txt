@@ -1,0 +1,40 @@
+# ===== 核心 Web =====
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+python-multipart>=0.0.9
+
+# ===== 业务库 =====
+sqlalchemy>=2.0
+pymysql>=1.1
+
+# ===== 认证 =====
+bcrypt>=4.0
+PyJWT>=2.8
+
+# ===== 缓存 =====
+redis>=5.0
+
+# ===== 文档解析 =====
+pypdf>=4.0
+python-docx>=1.1
+
+# ===== 检索 / 向量 =====
+pymilvus>=2.4.0
+FlagEmbedding>=1.2.0
+
+# ===== LLM =====
+openai>=1.30
+
+# ===== 其他 =====
+jieba>=0.42
+rank-bm25>=0.2.2
+numpy>=1.24
+pandas>=2.0
+
+# ===== 可选：评估 =====
+ragas>=0.1.0
+
+# ===== 测试 =====
+pytest>=8.0
+httpx>=0.27

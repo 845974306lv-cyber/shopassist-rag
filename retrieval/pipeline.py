@@ -1,0 +1,126 @@
+# -*- coding: utf-8 -*-
+"""检索总流程：编码 → 双路召回 → 父块去重 → 精排 → 返回上下文。
+
+支持三种模式，用于评估对比：
+- dense         只走向量
+- hybrid        稠密 + 稀疏（RRF/加权融合）
+- hybrid_rerank 混合 + reranker（默认）
+"""
+from __future__ import annotations
+
+from typing import Dict, List, Optional
+
+from base import Config, logger
+from retrieval.embedder import BGEM3Embedder
+from retrieval.milvus_store import MilvusStore
+from retrieval.rerank import Reranker
+
+
+class RetrievalPipeline:
+    def __init__(self) -> None:
+        self.conf = Config()
+        self.embedder = BGEM3Embedder()
+        self.store, self.backend = self._build_store()
+        self.reranker: Optional[Reranker] = None
+        if self.conf.RERANK_ENABLED:
+            self.reranker = Reranker()
+
+    def _build_store(self):
+        """按配置选择后端：auto 先试 Milvus，失败退回本地索引。"""
+        mode = getattr(self.conf, "BACKEND", "auto")
+        if mode in ("auto", "milvus"):
+            # 先做一次 1.5s 的端口探测，避免 Milvus 没起时卡在客户端重试上
+            if self._port_open(self.conf.MILVUS_HOST, self.conf.MILVUS_PORT):
+                try:
+                    store = MilvusStore()
+                    if not store.has_collection():
+                        raise RuntimeError("集合不存在")
+                    logger.info("检索后端：Milvus")
+                    return store, "milvus"
+                except Exception as e:
+                    if mode == "milvus":
+                        raise
+                    logger.warning(f"Milvus 不可用，改用本地索引：{e}")
+            elif mode == "milvus":
+                raise RuntimeError(f"Milvus 未启动：{self.conf.MILVUS_HOST}:{self.conf.MILVUS_PORT}")
+            else:
+                logger.warning("Milvus 端口未开放，改用本地索引")
+
+        from retrieval.local_store import LocalStore
+        store = LocalStore().load()
+        logger.info("检索后端：本地索引")
+        return store, "local"
+
+    @staticmethod
+    def _port_open(host: str, port: int, timeout: float = 1.5) -> bool:
+        import socket
+
+        try:
+            with socket.create_connection((host, port), timeout=timeout):
+                return True
+        except OSError:
+            return False
+
+    # ---------- 父块去重 ----------
+    @staticmethod
+    def dedup_by_parent(hits: List[Dict]) -> List[Dict]:
+        """同一个父块只保留分数最高的一条（结果已按分数降序）。"""
+        seen = set()
+        out = []
+        for h in hits:
+            pid = h.get("parent_id") or f"id:{h.get('id')}"
+            if pid in seen:
+                continue
+            seen.add(pid)
+            out.append(h)
+        return out
+
+    # ---------- 主入口 ----------
+    def retrieve(
+        self,
+        query: str,
+        top_k: Optional[int] = None,
+        mode: str = "hybrid_rerank",
+    ) -> List[Dict]:
+        top_k = top_k or self.conf.TOP_K
+        dense, sparse = self.embedder.encode_query(query)
+
+        if mode == "dense":
+            hits = self.store.dense_search(dense, limit=self.conf.FUSION_LIMIT)
+        else:
+            hits = self.store.hybrid_search(
+                dense=dense,
+                sparse=sparse,
+                dense_limit=self.conf.DENSE_LIMIT,
+                sparse_limit=self.conf.SPARSE_LIMIT,
+                fusion_limit=self.conf.FUSION_LIMIT,
+                fusion=self.conf.FUSION,
+                dense_weight=self.conf.DENSE_WEIGHT,
+                sparse_weight=self.conf.SPARSE_WEIGHT,
+                rrf_k=self.conf.RRF_K,
+            )
+
+        hits = self.dedup_by_parent(hits)
+        logger.info(f"[retrieval:{mode}] 召回 {len(hits)} 条（去重后）")
+
+        if mode == "hybrid_rerank" and self.reranker is not None:
+            # 只对前 N 条精排：CPU 上 20 条 × 多题会很慢
+            hits = self.reranker.rerank(query, hits[: self.conf.RERANK_LIMIT], top_k)
+        else:
+            hits = hits[:top_k]
+
+        # 给生成用的上下文：优先用父块（完整），否则用子块
+        for h in hits:
+            h["context"] = (h.get("parent_text") or h.get("text") or "").strip()
+        return hits
+
+    @staticmethod
+    def format_context(hits: List[Dict], max_chars: int = 1200) -> str:
+        """把命中的文档拼成给 LLM 的上下文，带编号和来源。"""
+        blocks = []
+        for i, h in enumerate(hits, 1):
+            ctx = h["context"][:max_chars]
+            blocks.append(
+                f"【资料{i}】来源：{h.get('doc_title', '')} / {h.get('source', '')}\n{ctx}"
+            )
+        return "\n\n".join(blocks)

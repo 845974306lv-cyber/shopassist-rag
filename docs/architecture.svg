@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family="'Microsoft YaHei', 'PingFang SC', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+    </marker>
+    <style>
+      .box { rx: 12; ry: 12; stroke-width: 1.5; }
+      .title { font-size: 15px; font-weight: 700; fill: #1f2329; }
+      .sub { font-size: 12px; fill: #6b7280; }
+      .line { stroke: #94a3b8; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .lane { font-size: 13px; font-weight: 700; fill: #475569; }
+      .tag { font-size: 11px; fill: #64748b; }
+    </style>
+  </defs>
+
+  <rect width="960" height="600" fill="#f8fafc"/>
+
+  <!-- 客户端 -->
+  <text x="40" y="40" class="lane">客户端</text>
+  <rect x="40" y="55" width="170" height="150" class="box" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="58" y="85" class="title">用户端</text>
+  <text x="58" y="110" class="sub">首页 / 订单 / 售后</text>
+  <text x="58" y="132" class="sub">AI 客服 · 申请售后</text>
+  <text x="58" y="160" class="sub">JWT 登录</text>
+
+  <rect x="40" y="220" width="170" height="150" class="box" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="58" y="250" class="title">客服 / 管理端</text>
+  <text x="58" y="275" class="sub">工单审批 · 流转</text>
+  <text x="58" y="297" class="sub">知识库上传 / 重建</text>
+  <text x="58" y="319" class="sub">指标 · 健康检查</text>
+
+  <!-- 应用层 -->
+  <text x="290" y="40" class="lane">应用层（FastAPI）</text>
+  <rect x="290" y="55" width="330" height="315" class="box" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="308" y="82" class="title">backend/</text>
+  <text x="308" y="108" class="sub">api.py  路由与鉴权依赖</text>
+  <text x="308" y="130" class="sub">security.py  bcrypt + JWT + 角色守卫</text>
+  <text x="308" y="152" class="sub">services.py  订单 / 工单状态机 / 指标</text>
+  <text x="308" y="174" class="sub">cache.py  Redis → 内存降级</text>
+  <text x="308" y="196" class="sub">monitoring.py  请求计数 / Prometheus</text>
+  <text x="308" y="218" class="sub">health.py  依赖探活</text>
+
+  <rect x="308" y="238" width="294" height="116" class="box" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="324" y="262" class="title">RAG 管道（qa/ + retrieval/）</text>
+  <text x="324" y="286" class="sub">改写 → 双路召回 → 融合 → 去重</text>
+  <text x="324" y="308" class="sub">→ reranker → topK → LLM 流式</text>
+  <text x="324" y="332" class="sub">懒加载 BGE-M3，避免拖慢首页</text>
+
+  <!-- 数据层 -->
+  <text x="680" y="40" class="lane">数据与外部依赖</text>
+  <rect x="680" y="55" width="240" height="72" class="box" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="698" y="82" class="title">业务库</text>
+  <text x="698" y="104" class="sub">MySQL 8 / SQLite（自动回退）</text>
+
+  <rect x="680" y="145" width="240" height="72" class="box" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="698" y="172" class="title">缓存</text>
+  <text x="698" y="194" class="sub">Redis（不可用降级内存）</text>
+
+  <rect x="680" y="235" width="240" height="72" class="box" fill="#eef2ff" stroke="#a5b4fc"/>
+  <text x="698" y="262" class="title">向量索引</text>
+  <text x="698" y="284" class="sub">Milvus / 本地索引 data/index</text>
+
+  <rect x="680" y="325" width="240" height="72" class="box" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="698" y="352" class="title">外部适配</text>
+  <text x="698" y="374" class="sub">物流（mock / 快递100）· 退款（mock / 支付宝）</text>
+
+  <!-- 连线 -->
+  <path d="M210 130 L288 130" class="line"/>
+  <path d="M210 295 L288 295" class="line"/>
+  <path d="M620 130 L678 130" class="line"/>
+  <path d="M620 200 L678 180" class="line"/>
+  <path d="M620 270 L678 270" class="line"/>
+  <path d="M620 330 L678 360" class="line"/>
+  <path d="M455 370 L455 420" class="line"/>
+  <path d="M455 420 L455 420" class="line"/>
+
+  <!-- 底部链路 -->
+  <rect x="290" y="430" width="630" height="120" class="box" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="308" y="458" class="title">一次售后问答的数据流</text>
+  <text x="308" y="484" class="sub">登录 → 路由（闲聊 / 订单 SQL / 政策 RAG）→ 检索 → 生成 → 落库（conversations）</text>
+  <text x="308" y="508" class="sub">工单流转：待审核 → 处理中 → 待寄回 → 退款中 → 已完成（每步写 ticket_events）</text>
+  <text x="308" y="532" class="sub">退款完成：调用支付适配器 → 写 refund_records → 同步订单状态为已退款</text>
+
+  <text x="40" y="580" class="tag">ShopAssist v2.2 · 生成于项目 docs/architecture.svg</text>
+</svg>

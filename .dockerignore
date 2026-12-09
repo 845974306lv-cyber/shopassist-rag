@@ -1,0 +1,13 @@
+# 构建上下文排除项
+.git
+.idea
+__pycache__
+*.pyc
+logs
+data/app.db
+data/index
+data/raw/uploads
+node_modules
+tests
+*.md
+!requirements.txt

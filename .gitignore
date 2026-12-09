@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 运行时产物
+logs/
+data/index/
+data/app.db
+data/raw/uploads/
+*.log
+.env
+
+# IDE
+.idea/
+.vscode/
+
+# 大文件（模型权重不入库）
+models/
+*.bin
+*.pt
+*.safetensors

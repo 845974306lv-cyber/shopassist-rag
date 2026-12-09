@@ -1,0 +1,348 @@
+# -*- coding: utf-8 -*-
+"""HTTP 接口层：认证、首页、订单、工单、知识库、指标、AI 对话。
+
+权限约定：
+- user  ：只能看自己的订单/工单，能申请售后、能对话；
+- agent ：客服，能看全部工单、推进流转、查知识库、看指标；
+- admin ：管理员，拥有 agent 全部权限 + 重建索引。
+"""
+from __future__ import annotations
+
+import json
+import uuid
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from backend.db import get_db
+from backend.models import Faq, User
+from backend.security import (
+    create_token, get_current_user, require_roles, verify_password,
+)
+from backend import services
+
+router = APIRouter(prefix="/api")
+
+
+# ---------------- 请求体 ----------------
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+class TicketIn(BaseModel):
+    order_no: str
+    type: str
+    reason: str = ""
+    description: str = ""
+    source: str = "用户自助"
+
+
+class TicketActionIn(BaseModel):
+    action: str
+    note: str = ""
+    operator: str = "客服"
+
+
+class ChatIn(BaseModel):
+    query: str
+    session_id: Optional[str] = None
+    mode: Optional[str] = None          # dense / hybrid / hybrid_rerank，不传走实验或默认
+
+
+def _user_dict(u: User) -> dict:
+    return {"id": u.id, "username": u.username, "name": u.name,
+            "role": u.role, "level": u.level}
+
+
+def _scope_id(user: User) -> int | None:
+    """普通用户只看自己的数据；客服/管理员看全部。"""
+    return None if user.role in ("agent", "admin") else user.id
+
+
+# ---------------- 认证 ----------------
+@router.post("/auth/login")
+def login(body: LoginIn, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.username == body.username))
+    if user is None or not verify_password(body.password, user.password_hash):
+        raise HTTPException(401, "用户名或密码错误")
+    return {"token": create_token(user), "user": _user_dict(user)}
+
+
+@router.get("/auth/me")
+def me(user: User = Depends(get_current_user)):
+    return _user_dict(user)
+
+
+# ---------------- 首页 ----------------
+@router.get("/home")
+def home(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    stats = services.kb_stats(db)
+    m = services.metrics(db)
+    faqs = list(db.scalars(select(Faq).limit(8)))
+    return {
+        "user": _user_dict(user),
+        "banners": [
+            {"title": "售后极速退款", "desc": "审核通过后最快 1 小时到账", "color": "#ff6b35"},
+            {"title": "上门取件", "desc": "大件商品免费上门，无需自己寄", "color": "#1f6feb"},
+        ],
+        "quick_entries": [
+            {"key": "refund", "name": "退款", "icon": "💰"},
+            {"key": "return", "name": "退货", "icon": "📦"},
+            {"key": "logistics", "name": "物流", "icon": "🚚"},
+            {"key": "invoice", "name": "发票", "icon": "🧾"},
+        ],
+        "hot_questions": [{"id": f.id, "question": f.question} for f in faqs],
+        "stats": {**stats, **m},
+    }
+
+
+@router.get("/faqs")
+def list_faqs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(Faq).order_by(Faq.id))
+    return [{"id": f.id, "question": f.question, "answer": f.answer, "category": f.category} for f in rows]
+
+
+# ---------------- 订单 ----------------
+@router.get("/orders")
+def get_orders(status: str = "全部", user: User = Depends(get_current_user),
+               db: Session = Depends(get_db)):
+    return services.list_orders(db, status, user_id=_scope_id(user))
+
+
+@router.get("/orders/{order_no}")
+def get_order(order_no: str, user: User = Depends(get_current_user),
+              db: Session = Depends(get_db)):
+    data = services.get_order(db, order_no, user_id=_scope_id(user))
+    if not data:
+        raise HTTPException(404, "订单不存在")
+    return data
+
+
+@router.get("/orders/{order_no}/tracking")
+def order_tracking(order_no: str, user: User = Depends(get_current_user),
+                   db: Session = Depends(get_db)):
+    try:
+        data = services.get_tracking(db, order_no, user_id=_scope_id(user))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if not data:
+        raise HTTPException(404, "订单不存在")
+    return data
+
+
+@router.get("/refunds")
+def refunds(user: User = Depends(require_roles("agent", "admin")),
+            db: Session = Depends(get_db)):
+    return services.list_refunds(db)
+
+
+# ---------------- 健康检查 / 监控 ----------------
+@router.get("/health/deep")
+def health_deep():
+    from backend import health
+
+    return health.deep()
+
+
+@router.get("/monitor")
+def monitor(user: User = Depends(require_roles("agent", "admin"))):
+    from backend import monitoring
+
+    return monitoring.snapshot()
+
+
+# ---------------- 工单 ----------------
+@router.post("/tickets")
+def create_ticket(body: TicketIn, user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)):
+    try:
+        data = services.create_ticket(
+            db, body.order_no, body.type, body.reason, body.description,
+            body.source, user_id=_scope_id(user),
+        )
+        db.commit()
+        return data
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(400, str(e))
+
+
+@router.get("/tickets")
+def get_tickets(status: str = "全部", user: User = Depends(get_current_user),
+                db: Session = Depends(get_db)):
+    return services.list_tickets(db, status, user_id=_scope_id(user))
+
+
+@router.get("/tickets/{ticket_no}")
+def get_ticket(ticket_no: str, user: User = Depends(get_current_user),
+               db: Session = Depends(get_db)):
+    data = services.get_ticket(db, ticket_no, user_id=_scope_id(user))
+    if not data:
+        raise HTTPException(404, "工单不存在")
+    return data
+
+
+@router.post("/tickets/{ticket_no}/action")
+def ticket_action(ticket_no: str, body: TicketActionIn,
+                  user: User = Depends(require_roles("agent", "admin")),
+                  db: Session = Depends(get_db)):
+    try:
+        data = services.advance_ticket(db, ticket_no, body.action, body.note,
+                                       user.name or body.operator)
+        db.commit()
+        return data
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(400, str(e))
+
+
+# ---------------- 知识库（客服/管理员） ----------------
+@router.get("/kb/docs")
+def kb_docs(user: User = Depends(require_roles("agent", "admin")),
+            db: Session = Depends(get_db)):
+    return services.list_kb_docs(db)
+
+
+@router.get("/kb/stats")
+def kb_stat(user: User = Depends(require_roles("agent", "admin")),
+            db: Session = Depends(get_db)):
+    return services.kb_stats(db)
+
+
+@router.post("/kb/rebuild")
+def kb_rebuild(user: User = Depends(require_roles("admin"))):
+    services.rebuild_kb_async()
+    return {"status": "started", "message": "索引重建已在后台开始，约 30 秒后生效"}
+
+
+@router.post("/kb/upload")
+async def kb_upload(file: UploadFile = File(...),
+                    user: User = Depends(require_roles("agent", "admin")),
+                    db: Session = Depends(get_db)):
+    """上传知识库文档：支持 md/txt/pdf/docx，解析后自动重建索引。"""
+    data = await file.read()
+    try:
+        return services.save_upload(db, file.filename or "upload.md", data)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.delete("/kb/docs/{source}")
+def kb_delete(source: str,
+              user: User = Depends(require_roles("admin")),
+              db: Session = Depends(get_db)):
+    try:
+        ok = services.delete_kb_doc(db, source)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if not ok:
+        raise HTTPException(404, "文档不存在")
+    return {"status": "deleted", "source": source}
+
+
+@router.get("/kb/docs/{source}/versions")
+def kb_versions(source: str,
+                user: User = Depends(require_roles("agent", "admin")),
+                db: Session = Depends(get_db)):
+    return services.list_versions(db, source)
+
+
+class RollbackIn(BaseModel):
+    version: int
+
+
+@router.post("/kb/docs/{source}/rollback")
+def kb_rollback(source: str, body: RollbackIn,
+                user: User = Depends(require_roles("admin")),
+                db: Session = Depends(get_db)):
+    try:
+        return services.rollback_kb_doc(db, source, body.version)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+# ---------------- 指标（客服/管理员） ----------------
+@router.get("/metrics")
+def metrics(user: User = Depends(require_roles("agent", "admin")),
+            db: Session = Depends(get_db)):
+    return services.metrics(db)
+
+
+@router.get("/metrics/trend")
+def metrics_trend(days: int = 7,
+                  user: User = Depends(require_roles("agent", "admin")),
+                  db: Session = Depends(get_db)):
+    days = max(1, min(days, 30))
+    return services.metrics_trend(db, days)
+
+
+@router.get("/metrics/ab")
+def metrics_ab(user: User = Depends(require_roles("agent", "admin")),
+               db: Session = Depends(get_db)):
+    return services.metrics_ab(db)
+
+
+# ---------------- 会话质检 ----------------
+class ReviewIn(BaseModel):
+    reviewed: bool = True
+    note: str = ""
+
+
+@router.get("/conversations")
+def conversations(flag: str = "全部", limit: int = 50,
+                  user: User = Depends(require_roles("agent", "admin")),
+                  db: Session = Depends(get_db)):
+    return services.list_conversations(db, flag, limit)
+
+
+@router.post("/conversations/{conversation_id}/review")
+def review(conversation_id: int, body: ReviewIn,
+           user: User = Depends(require_roles("agent", "admin")),
+           db: Session = Depends(get_db)):
+    try:
+        return services.review_conversation(db, conversation_id, body.reviewed, body.note)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+# ---------------- 告警 ----------------
+@router.get("/alerts")
+def alerts(user: User = Depends(require_roles("agent", "admin")),
+           db: Session = Depends(get_db)):
+    from backend import alerting
+
+    return alerting.evaluate(db)
+
+
+@router.post("/alerts/check")
+def alerts_check(user: User = Depends(require_roles("admin")),
+                 db: Session = Depends(get_db)):
+    from backend import alerting
+
+    return alerting.check_and_notify(db)
+
+
+# ---------------- AI 对话（登录用户） ----------------
+@router.post("/chat")
+def chat(body: ChatIn, user: User = Depends(get_current_user),
+         db: Session = Depends(get_db)):
+    session_id = body.session_id or str(uuid.uuid4())
+
+    def gen():
+        try:
+            for event in services.stream_chat(db, body.query, session_id=session_id,
+                                              user_id=user.id, mode=body.mode):
+                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        except Exception as e:                       # noqa: BLE001
+            yield f"data: {json.dumps({'type': 'error', 'message': str(e)}, ensure_ascii=False)}\n\n"
+        yield f"data: {json.dumps({'type': 'session', 'session_id': session_id}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(
+        gen(), media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

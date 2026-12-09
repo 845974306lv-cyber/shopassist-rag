@@ -1,0 +1,111 @@
+# ShopAssist 一键部署：应用 + MySQL + Redis
+# 用法：
+#   docker compose up -d --build
+#   浏览器打开 http://127.0.0.1:8000
+#
+# 说明：
+# - 应用默认连 MySQL（业务库）和 Redis（缓存）；
+# - 向量检索使用镜像内的本地索引（data/index），无需 Milvus；
+#   想用 Milvus 可以自行追加服务，并把 config.ini 的 retrieval_backend.mode 改成 milvus。
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: shopassist-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: shopassist123
+      MYSQL_DATABASE: shopassist
+      MYSQL_CHARSET: utf8mb4
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pshopassist123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: shopassist-redis
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build: .
+    container_name: shopassist-app
+    ports:
+      - "8000:8000"
+    environment:
+      SHOPASSIST_DB_URL: mysql+pymysql://root:shopassist123@mysql:3306/shopassist?charset=utf8mb4
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      AUTH_SECRET: change-me-in-production
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      BGE_M3_PATH: /app/models/bge-m3
+      RERANKER_PATH: /app/models/bge-reranker-large
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ---------- 可选：Milvus（docker compose --profile milvus up -d） ----------
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    container_name: shopassist-etcd
+    profiles: ["milvus"]
+    environment:
+      - ETCD_AUTO_COMPACTION_MODE=revision
+      - ETCD_AUTO_COMPACTION_RETENTION=1000
+      - ETCD_QUOTA_BACKEND_BYTES=4294967296
+      - ETCD_SNAPSHOT_COUNT=50000
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    volumes:
+      - etcd_data:/etcd
+
+  minio:
+    image: minio/minio:RELEASE.2023-03-20T20-16-18Z
+    container_name: shopassist-minio
+    profiles: ["milvus"]
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    command: minio server /minio_data --console-address ":9001"
+    volumes:
+      - minio_data:/minio_data
+
+  milvus:
+    image: milvusdb/milvus:v2.4.9
+    container_name: shopassist-milvus
+    profiles: ["milvus"]
+    command: ["milvus", "run", "standalone"]
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    volumes:
+      - milvus_data:/var/lib/milvus
+    depends_on:
+      - etcd
+      - minio
+
+volumes:
+  mysql_data:
+  etcd_data:
+  minio_data:
+  milvus_data:

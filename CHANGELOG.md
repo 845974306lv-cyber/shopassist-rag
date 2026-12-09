@@ -1,0 +1,39 @@
+# Changelog
+
+## v2.5（P4）多轮记忆 · 自动分派 · 版本管理 · A/B
+- 多轮对话记忆：按 session 取最近 5 轮，参与改写与生成；前端支持新会话
+- 工单自动分派：按类型分到售后/物流/财务/客诉组
+- 知识库版本：覆盖上传存快照，支持版本列表与回滚
+- RAG A/B：session 哈希分流，记录 variant/retrieval_mode，管理页对比
+
+## v2.4（P3）看板 · 质检 · 告警
+- 近 7 天趋势接口与柱状图
+- 会话质量自动标记（ok/suspect/bad）与人工复核
+- 5 条告警规则 + 企业微信 webhook + 去重
+- 部署文档、简历包装文档
+
+## v2.3（P2）对接 · 监控
+- 物流/退款适配器（mock / 真实骨架）
+- 退款流水表 refund_records
+- Prometheus /metrics、/api/monitor、/api/health/deep
+- Milvus compose profile、架构图
+
+## v2.2（P1）生产化
+- MySQL/SQLite 自动切换
+- Redis 缓存 + 内存降级
+- 知识库上传（md/txt/pdf/docx）与删除
+- Dockerfile、docker-compose、GitHub Actions CI
+
+## v2.1（P0）权限与测试
+- JWT + bcrypt，三角色权限与数据隔离
+- pytest：认证、越权、状态机、退款、监控等
+
+## v2.0 产品化
+- 五个模块：首页/订单/售后/客服/管理
+- SQLite 业务库 + 工单状态机 + 退款/物流
+- FastAPI + SSE 流式对话 + 引用来源
+
+## v1.0 初始版
+- 基于课程项目改造的电商售后 RAG
+- BGE-M3 双向量 + 父文档去重 + reranker
+- 两套测试集评估（Hit@1/5、MRR）
