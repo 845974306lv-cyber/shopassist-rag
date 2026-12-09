@@ -203,7 +203,7 @@ function renderOrders() {
         <span class="status s-${o.status}">${esc(o.status)}</span>
       </div>
       <div class="order-body">
-        <div class="thumb">📦</div>
+        <div class="thumb">品</div>
         <div class="order-info">
           <div class="item-name">${esc(o.item_name)}</div>
           <div class="item-spec">${esc(o.spec)} × ${o.quantity}</div>
@@ -516,7 +516,7 @@ async function loadAdmin() {
     $("#healthSummary").textContent = health.status === "ok" ? "全部正常" : "存在异常";
     $("#healthGrid").innerHTML = health.checks.map(c => `
       <div class="metric">
-        <div class="k">${c.ok ? "✅" : "❌"} ${esc(c.name)}</div>
+        <div class="k">${c.ok ? "正常" : "异常"} ${esc(c.name)}</div>
         <div class="v" style="font-size:12px;font-weight:500;color:var(--sub);line-height:1.5">${esc(c.detail)}</div>
       </div>`).join("");
 
@@ -626,7 +626,7 @@ function renderAlerts(a) {
         <div class="t">${esc(x.title)}</div>
         <div class="d">${esc(x.detail)}</div>
       </div>
-    </div>`).join("") : `<div class="ok-box">✅ 当前没有告警，系统运行正常</div>`;
+    </div>`).join("") : `<div class="ok-box">当前没有告警，系统运行正常</div>`;
 }
 
 function renderConversations(list) {
