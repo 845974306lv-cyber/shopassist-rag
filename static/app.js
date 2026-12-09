@@ -769,7 +769,7 @@ async function loadDiscover() {
   try {
     const data = await api("/api/restaurants?" + params.toString());
     const list = data.items || [];
-    drawMap(list);
+    renderMap(list);
     $("#restaurantList").innerHTML = list.length ? list.map(r => `
       <div class="rest-card" onclick="openRestaurant('${r.id}')">
         <div class="rest-top">
@@ -857,10 +857,74 @@ function closeRestaurant() {
   $("#restaurantModal").classList.remove("show");
 }
 
-/* ---------------- 地图（示意图，无外部瓦片） ---------------- */
-function drawMap(items) {
+/* ---------------- 地图（Leaflet + 高德瓦片，失败回退 SVG） ---------------- */
+let _map = null, _markerLayer = null;
+
+function ensureMap() {
+  const el = $("#map");
+  if (!el) return null;
+  if (typeof L === "undefined") return null;
+  if (!_map) {
+    _map = L.map(el, { zoomControl: true, attributionControl: true })
+      .setView([30.254, 120.16], 14);
+    // 高德标准底图（仅供学习演示；商用请申请高德/天地图授权）
+    L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {
+      subdomains: "1234", maxZoom: 18, minZoom: 3,
+      attribution: "© 高德地图",
+    }).on("tileerror", () => {
+      state._tileErrors = (state._tileErrors || 0) + 1;
+      if (state._tileErrors >= 8 && _map) {          // 瓦片不可用 → 回退示意图
+        try { _map.remove(); } catch (e) {}
+        _map = null; _markerLayer = null;
+        drawMapSvg(state._lastRestaurants || []);
+      }
+    }).addTo(_map);
+    L.control.scale({ imperial: false }).addTo(_map);
+    _markerLayer = L.layerGroup().addTo(_map);
+  }
+  return _map;
+}
+
+function renderMap(list) {
+  const m = ensureMap();
+  state._lastRestaurants = list || [];
+  if (!m) { drawMapSvg(list); return; }
+
+  document.getElementById("map").style.display = "";
+  document.getElementById("mapSvg").style.display = "none";
+
+  _markerLayer.clearLayers();
+  const pts = [];
+  (list || []).forEach(r => {
+    const ll = [r.lat, r.lng];
+    pts.push(ll);
+    L.circleMarker(ll, { radius: 8, color: "#fff", weight: 2, fillColor: "#ff5000", fillOpacity: 1 })
+      .bindPopup(`<div><b>${esc(r.name)}</b><br>
+        <span style="color:#ff5000;font-weight:600">${r.rating} 分</span>
+        · 人均 ¥${r.avg_price}<br>
+        ${r.parking ? `最近停车 <b>${r.parking.distance_m}m</b>（步行 ${r.parking.walk_min} 分钟）<br>` : ""}
+        <a href="javascript:openRestaurant('${r.id}')">查看详情 ›</a></div>`)
+      .addTo(_markerLayer);
+
+    if (r.parking && r.parking.lat != null) {
+      L.circleMarker([r.parking.lat, r.parking.lng], {
+        radius: 4, color: "#1f6feb", weight: 1, fillColor: "#1f6feb", fillOpacity: 1,
+      }).bindTooltip(r.parking.name, { direction: "top" }).addTo(_markerLayer);
+    }
+  });
+
+  if (pts.length) {
+    m.fitBounds(L.latLngBounds(pts).pad(0.2), { animate: false });
+  }
+  setTimeout(() => m.invalidateSize(), 150);
+}
+
+function drawMapSvg(items) {
   const svg = $("#mapSvg");
   if (!svg) return;
+  svg.style.display = "";
+  const mapEl = document.getElementById("map");
+  if (mapEl) mapEl.style.display = "none";
   if (!items || !items.length) { svg.innerHTML = ""; return; }
 
   const W = 640, H = 260, PAD = 26;

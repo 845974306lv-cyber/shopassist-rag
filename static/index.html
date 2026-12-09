@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ShopAssist · 售后智能客服</title>
   <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css" />
 </head>
 <body>
   <div class="app">
@@ -79,11 +80,12 @@
     <!-- 发现 -->
     <section class="page" id="page-discover">
       <div class="map-wrap">
-        <svg id="mapSvg" class="map-svg" viewBox="0 0 640 260" preserveAspectRatio="xMidYMid slice"></svg>
+        <div id="map" class="map-canvas"></div>
+        <svg id="mapSvg" class="map-svg" style="display:none" viewBox="0 0 640 260" preserveAspectRatio="xMidYMid slice"></svg>
         <div class="map-legend">
           <span><i class="rest"></i>餐厅</span>
           <span><i class="park"></i>停车场</span>
-          <span>点圆点查看详情</span>
+          <span>可缩放拖动，点标记看详情</span>
         </div>
       </div>
       <div class="filter-row" id="cuisineFilters">
@@ -330,6 +332,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
