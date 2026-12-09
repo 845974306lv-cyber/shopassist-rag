@@ -119,11 +119,30 @@ def get_restaurant(rid: str) -> dict | None:
             return {
                 **{k: r[k] for k in ("id", "name", "cuisine", "avg_price", "rating",
                                      "review_count", "address", "lat", "lng", "tags",
-                                     "aspect_rates", "sample_reviews")},
+                                     "aspect_rates", "sample_reviews", "dishes")},
                 "parking": r.get("parking", []),
                 "best_parking": best,
             }
     return None
+
+
+def review_text(r: dict) -> str:
+    """规则版点评（无 LLM 时使用）。"""
+    rates = r.get("aspect_rates") or {}
+    top = sorted(rates.items(), key=lambda x: -x[1])[:3]
+    low = sorted(rates.items())[:2]
+    best = r.get("best_parking")
+    parts = [f"「{r['name']}」主打{r['cuisine']}，人均 ¥{r['avg_price']}，评分 {r['rating']} 分。"]
+    if top:
+        parts.append("好评集中在：" + "、".join(f"{k} {int(v * 100)}%" for k, v in top) + "。")
+    if low:
+        parts.append("相对薄弱的是：" + "、".join(f"{k} {int(v * 100)}%" for k, v in low) + "。")
+    if best:
+        parts.append(f"最近停车场「{best['name']}」约 {best['distance_m']} 米，步行 {best['walk_min']} 分钟。")
+    dishes = r.get("dishes") or []
+    if dishes:
+        parts.append("推荐菜：" + "、".join(f"{d['name']}（¥{d['price']}）" for d in dishes[:4]) + "。")
+    return "".join(parts)
 
 
 def recommend(prefers: list[str], top: int = 6) -> list[dict]:

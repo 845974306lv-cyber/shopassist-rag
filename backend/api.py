@@ -171,6 +171,36 @@ def restaurant_parking(rid: str, user: User = Depends(get_current_user)):
             "parking": discover.nearby_parking(rid)}
 
 
+@router.get("/restaurants/{rid}/ai-review")
+def restaurant_ai_review(rid: str, user: User = Depends(get_current_user)):
+    """AI 点评：有 Key 用大模型润色，没有就用规则版。"""
+    from backend import discover
+    from qa.generator import Generator
+
+    data = discover.get_restaurant(rid)
+    if not data:
+        raise HTTPException(404, "餐厅不存在")
+
+    base = discover.review_text(data)
+    try:
+        gen = Generator()
+        if gen._key_ready():
+            resp = gen.client.chat.completions.create(
+                model=gen.conf.LLM_MODEL,
+                messages=[
+                    {"role": "system", "content": "你是本地生活顾问，用 2~3 句中文点评餐厅，口语化、不夸张。"},
+                    {"role": "user", "content": f"请基于这些数据点评并推荐 2 道菜：{base}"},
+                ],
+                temperature=0.5, max_tokens=200, timeout=30,
+            )
+            text = (resp.choices[0].message.content or "").strip()
+            if text:
+                return {"restaurant": data["name"], "summary": text, "ai": True, "base": base}
+    except Exception:
+        pass
+    return {"restaurant": data["name"], "summary": base, "ai": False, "base": base}
+
+
 @router.get("/recommend")
 def recommend(prefer: str = "", top: int = 6, user: User = Depends(get_current_user)):
     from backend import discover

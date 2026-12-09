@@ -32,7 +32,7 @@ python app.py                                  # 打开 http://127.0.0.1:8001
 
 - **不是 demo 聊天框**：订单、工单状态机、退款流水、物流轨迹、权限、监控都串起来了；
 - **效果可量化**：两套测试集 + Hit@1/Hit@5/MRR，做过精排窗口对照实验；
-- **工程可运行**：MySQL/SQLite 自动回退、Redis 降级内存、Docker 一键起、68 个 pytest 用例。
+- **工程可运行**：MySQL/SQLite 自动回退、Redis 降级内存、Docker 一键起、69 个 pytest 用例。
 
 ### 两类数据，两个引擎
 
@@ -66,6 +66,10 @@ python tools/build_review_insights.py
 | 发现（餐厅 + 停车） | 我的（资料 + 足迹） |
 |---|---|
 | ![发现](docs/screenshots/discover.png) | ![我的](docs/screenshots/profile.png) |
+
+| 餐厅详情（画像 / 停车 / 推荐菜 / AI 点评） |
+|---|
+| ![餐厅详情](docs/screenshots/restaurant.png) |
 
 > 截图由 Chrome 无头模式生成（`docs/screenshots/`），不是概念图。
 
@@ -122,7 +126,7 @@ python tools/build_review_insights.py
 
 ```powershell
 python -m pytest tests -q
-# 68 passed
+# 69 passed
 ```
 
 覆盖：密码哈希/令牌、登录成功失败、未登录 401、越权 403、订单数据隔离、工单状态机全流程、非法流转 400。
@@ -176,7 +180,10 @@ docker compose up -d --build
 | **餐厅详情** | 20 维评价画像（取前 6 项）、附近停车场列表、示例评论 |
 | **智能推荐** | `GET /api/recommend?prefer=口感,停车`：评分 40% + 偏好方面 40% + 停车 20%，返回推荐理由 |
 | **停车查询** | `GET /api/restaurants/{id}/parking`：距离、步行分钟、是否免费、车位数量 |
-| **数据说明** | 餐厅/停车为自建演示数据（可替换为 OSM/合规 POI）；情感画像来自 14 万条评论的 ABSA；示例评论来自公开数据集并已标注 |
+| **数据说明** | 餐厅名称/坐标来自 **OpenStreetMap Nominatim**（ODbL，36 家真实 POI）；停车场为坐标偏移生成的演示数据；画像来自 14 万条评论的 ABSA；示例评论来自公开数据集并已标注 |
+| **AI 帮选** | 发现页选偏好（口味/停车/服务/性价比/卫生），自动推荐 Top6 并给理由 |
+| **AI 点评** | 详情页一键生成点评：有 LLM Key 走大模型，没有则用 20 维画像规则生成 |
+| **推荐菜** | 每家按菜系给出招牌菜与价格 |
 | **地图视图** | Leaflet + 高德瓦片：可缩放拖动，餐厅点按停车距离着色（绿≤300m/黄≤600m/红更远），点标记看详情 |
 | **区域搜索** | 点地图空白处，搜索 1.2km 内的餐厅并圈出范围，按距离排序 |
 | **路线估算** | 详情页“路线”：从当前位置（或默认点）画线，给出距离/步行/骑行/驾车时间 |

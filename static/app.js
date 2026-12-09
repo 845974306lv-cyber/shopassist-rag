@@ -125,6 +125,8 @@ async function bootstrap() {
     applyUser();
     const allowed = ["home", "discover", "orders", "tickets", "chat", "admin", "profile"];
     switchTab(urlTab && allowed.includes(urlTab) ? urlTab : "home");
+    const openId = params.get("open");
+    if (openId) setTimeout(() => openRestaurant(openId), 900);
   } catch (e) {
     showLogin();
   }
@@ -843,6 +845,26 @@ async function openRestaurant(id) {
     const reviews = (r.sample_reviews || []).map(t => `
       <div style="font-size:12px;color:var(--sub);margin:6px 0;padding-left:8px;border-left:2px solid var(--line)">${esc(t)}</div>`).join("");
 
+    $("#rDishes").innerHTML = (r.dishes || []).map(d =>
+      `<span class="chip">${esc(d.name)} ¥${d.price}</span>`).join("") || `<span class="chip">暂无</span>`;
+
+    const aiText = $("#rAiText");
+    const aiBtn = $("#rAiBtn");
+    aiText.textContent = "";
+    aiBtn.onclick = async () => {
+      aiBtn.disabled = true;
+      aiText.textContent = "生成中…";
+      try {
+        const d = await api(`/api/restaurants/${r.id}/ai-review`);
+        aiText.textContent = d.summary;
+        if (!d.ai) aiText.textContent += "（规则生成，配置 LLM Key 后可换成大模型点评）";
+      } catch (e) {
+        aiText.textContent = "点评生成失败：" + e.message;
+      } finally {
+        aiBtn.disabled = false;
+      }
+    };
+
     $("#rBody").innerHTML = `
       <div style="font-weight:700;margin:10px 0 6px">评价画像（前 6 项好评率）</div>
       ${bars}
@@ -1123,9 +1145,40 @@ async function routeTo(r) {
   }
 }
 
+/* ---------------- AI 推荐偏好 ---------------- */
+state.prefs = new Set();
+
+function bindPrefs() {
+  $$("#prefChips .chip[data-pref]").forEach(c => c.addEventListener("click", () => {
+    const p = c.dataset.pref;
+    if (state.prefs.has(p)) { state.prefs.delete(p); c.classList.remove("active"); }
+    else { state.prefs.add(p); c.classList.add("active"); }
+    applyPrefs();
+  }));
+}
+
+async function applyPrefs() {
+  const arr = [...state.prefs];
+  if (!arr.length) { loadDiscover(); return; }
+  try {
+    const d = await api(`/api/recommend?prefer=${encodeURIComponent(arr.join(","))}&top=6`);
+    renderList(d.items || []);
+    toast(`按「${arr.join("、")}」推荐 ${d.items.length} 家`);
+  } catch (e) {
+    toast("推荐失败：" + e.message);
+  }
+}
+
+function clearPrefer() {
+  state.prefs.clear();
+  $$("#prefChips .chip[data-pref]").forEach(c => c.classList.remove("active"));
+  loadDiscover();
+}
+
 /* ---------------- 启动 ---------------- */
 $$(".nav-item").forEach(n => n.addEventListener("click", () => switchTab(n.dataset.tab)));
 bindDiscoverFilters();
+bindPrefs();
 const clearFp = $("#clearFp");
 if (clearFp) clearFp.addEventListener("click", async () => {
   if (!confirm("清空全部足迹？")) return;
@@ -1136,5 +1189,13 @@ if (clearFp) clearFp.addEventListener("click", async () => {
   } catch (e) {
     toast("清空失败：" + e.message);
   }
+});
+
+const mapToggle = $("#mapToggle");
+if (mapToggle) mapToggle.addEventListener("click", () => {
+  const wrap = document.querySelector(".map-wrap");
+  const collapsed = wrap.classList.toggle("collapsed");
+  mapToggle.textContent = collapsed ? "展开地图" : "收起地图";
+  if (!collapsed && _map) setTimeout(() => _map.invalidateSize(), 120);
 });
 bootstrap();

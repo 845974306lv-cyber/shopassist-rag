@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""生成餐厅 + 停车场演示数据（data/restaurants.json）。
+"""用真实 OSM POI 生成餐厅数据（data/restaurants.json）。
 
-数据来源说明（页面/README 都会标注）：
-- 餐厅：自建演示数据，名称/位置/菜系仿照真实 POI 结构（杭州西湖周边）；
-- 停车场：随餐厅坐标生成的附近停车场（名称、距离、步行时间、是否免费）；
-- 20 维情感画像：来自 tools/build_review_insights.py 的 ABSA 聚合结果，按餐厅做小幅扰动；
-- 示例评论：从 AI Challenger 餐饮评论语料中抽取（非该餐厅真实评论，页面会标注）。
+数据来源：
+- 餐厅名称/坐标：data/osm_pois.json（OpenStreetMap Nominatim，ODbL）
+- 20 维情感画像：data/review_insights.json（ABSA 聚合）
+- 示例评论：AI Challenger 餐饮评论语料（页面标注“非本店真实评论”）
+- 停车场：按餐厅坐标向东侧偏移生成（演示用，非真实停车场数据）
 
-后续想换真实数据：实现 tools/fetch_osm_poi.py 覆盖本文件即可，字段保持一致。
+替换真实停车场时，只需把 build_parking 换成 OSM amenity=parking 查询结果。
 """
 from __future__ import annotations
 
@@ -19,47 +19,43 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "restaurants.json"
+POIS = ROOT / "data" / "osm_pois.json"
+GEO = ROOT / "data" / "geocoded.json"
 INSIGHTS = ROOT / "data" / "review_insights.json"
 CORPUS = Path(r"C:\Users\86132\Documents\deepseek-harness\default-workspace\ai_challenger_asap_140k\data\test.csv")
 
 random.seed(2026)
 
-# 名称、菜系、人均、坐标（西湖周边）、标签
-RESTAURANTS = [
-    ("楼外楼·孤山店", "杭帮菜", 168, 30.2535, 120.1442, ["老字号", "湖景", "东坡肉"]),
-    ("绿茶餐厅·龙井路", "杭帮菜", 89, 30.2418, 120.1305, ["排队王", "面包诱惑"]),
-    ("外婆家·湖滨店", "杭帮菜", 76, 30.2568, 120.1642, ["性价比", "茶香鸡"]),
-    ("新白鹿·解百店", "杭帮菜", 68, 30.2521, 120.1668, ["学生党", "蛋黄鸡翅"]),
-    ("弄堂里·南山路", "杭帮菜", 95, 30.2389, 120.1521, ["弄堂菜", "环境好"]),
-    ("桂语山房", "创意菜", 320, 30.2361, 120.1339, ["黑珍珠", "庭院"]),
-    ("金沙厅·四季酒店", "粤菜", 680, 30.2483, 120.1428, ["高端", "商务宴请"]),
-    ("川味观·延安路", "川菜", 88, 30.2589, 120.1611, ["麻辣", "水煮鱼"]),
-    ("小龙坎·湖滨银泰", "火锅", 128, 30.2551, 120.1689, ["火锅", "排队"]),
-    ("大龙燚·西湖店", "火锅", 135, 30.2472, 120.1583, ["牛油锅", "夜宵"]),
-    ("海底捞·湖滨店", "火锅", 150, 30.2566, 120.1702, ["服务好", "24小时"]),
-    ("日料·鮨一", "日料", 480, 30.2431, 120.1479, ["Omakase", "需预约"]),
-    ("一风堂·嘉里中心", "日料", 98, 30.2598, 120.1628, ["拉面", "快速"]),
-    ("和府捞面·西湖银泰", "面食", 45, 30.2547, 120.1651, ["快餐", "草本汤"]),
-    ("奎元馆·解放路", "面食", 52, 30.2489, 120.1691, ["老字号", "虾爆鳝面"]),
-    ("方老大面馆", "面食", 32, 30.2412, 120.1725, ["本地人", "腰花面"]),
-    ("星巴克·湖滨步行街", "咖啡", 42, 30.2571, 120.1673, ["咖啡", "湖景"]),
-    ("%Arabica·嘉里中心", "咖啡", 45, 30.2601, 120.1631, ["网红", "拍照"]),
-    ("Manner·延安路", "咖啡", 25, 30.2562, 120.1595, ["平价", "快取"]),
-    ("喜茶·湖滨银泰", "茶饮", 26, 30.2556, 120.1686, ["奶茶", "排队"]),
-    ("茶颜悦色·西湖店", "茶饮", 22, 30.2532, 120.1662, ["国风", "幽兰拿铁"]),
-    ("蔡澜港式点心", "粤菜", 120, 30.2582, 120.1711, ["点心", "早茶"]),
-    ("点都德·湖滨店", "粤菜", 105, 30.2543, 120.1697, ["早茶", "虾饺"]),
-    ("西北面馆·武林路", "西北菜", 58, 30.2621, 120.1618, ["羊肉", "大盘鸡"]),
-    ("西贝莜面村·大厦店", "西北菜", 92, 30.2612, 120.1654, ["莜面", "家庭"]),
-    ("胖哥俩肉蟹煲", "海鲜", 98, 30.2502, 120.1637, ["肉蟹煲", "聚餐"]),
-    ("盒马鲜生·餐饮区", "生鲜", 75, 30.2459, 120.1718, ["现做", "海鲜"]),
-    ("肯德基·湖滨店", "快餐", 35, 30.2568, 120.1659, ["快餐", "24小时"]),
-    ("麦当劳·延安路", "快餐", 32, 30.2577, 120.1622, ["快餐", "早餐"]),
-    ("杭州酒家·仁和路", "杭帮菜", 110, 30.2519, 120.1631, ["老字号", "叫花鸡"]),
-]
+CUISINE_PRICE = {
+    "杭帮菜": 88, "火锅": 120, "日料": 160, "粤菜": 110, "咖啡": 38,
+    "茶饮": 22, "面食": 35, "西北菜": 70, "快餐": 30, "海鲜": 110,
+    "创意菜": 220, "小吃": 25, "综合": 80, "西餐": 150, "东南亚": 100, "烧烤": 90,
+}
 
-PARKING_PREFIX = ["西湖", "湖滨", "延安路", "龙井", "南山路", "武林", "解百", "嘉里"]
-PARKING_SUFFIX = ["地下停车场", "公共停车库", "立体车库", "P+R 停车场", "商业中心停车场"]
+DISHES = {
+    "杭帮菜": [("东坡肉", 58), ("龙井虾仁", 88), ("西湖醋鱼", 68), ("叫花鸡", 128)],
+    "火锅": [("牛油锅底", 68), ("毛肚", 48), ("鸭肠", 38), ("虾滑", 42)],
+    "日料": [("豚骨拉面", 48), ("三文鱼刺身", 78), ("寿司拼盘", 98)],
+    "粤菜": [("虾饺皇", 32), ("烧鹅", 68), ("流沙包", 22)],
+    "咖啡": [("拿铁", 32), ("美式", 25), ("可颂", 18)],
+    "茶饮": [("幽兰拿铁", 18), ("芝士葡萄", 22), ("多肉葡萄", 24)],
+    "面食": [("虾爆鳝面", 42), ("片儿川", 22), ("腰花面", 28)],
+    "西北菜": [("大盘鸡", 88), ("羊肉串", 6), ("莜面", 28)],
+    "快餐": [("香辣鸡腿堡", 20), ("薯条", 12), ("可乐", 8)],
+    "海鲜": [("肉蟹煲", 128), ("明虾", 68), ("花蛤", 32)],
+    "创意菜": [("龙井茶香鸡", 88), ("桂花糖藕", 38), ("宋嫂鱼羹", 48)],
+    "小吃": [("葱包桧", 12), ("定胜糕", 15), ("片儿川", 22)],
+    "综合": [("招牌炒饭", 32), ("时令蔬菜", 28), ("例汤", 18)],
+    "西餐": [("玛格丽特披萨", 68), ("奶油培根意面", 58), ("牛排", 128)],
+    "东南亚": [("冬阴功汤", 48), ("越南河粉", 38), ("泰式炒河粉", 42)],
+    "烧烤": [("羊肉串", 6), ("烤茄子", 18), ("烤生蚝", 12)],
+}
+
+PARKING_NAMES = ["湖滨", "延安路", "解百", "嘉里", "西湖", "武林", "平海路"]
+PARKING_TYPES = ["地下停车场", "公共停车库", "立体车库", "P+R 停车场"]
+
+# OSM 里很多店没有菜系标签，按顺序轮转补一个，保证品类分布
+FALLBACK_CUISINES = ["杭帮菜", "粤菜", "西餐", "海鲜", "面食", "快餐", "咖啡", "烧烤"]
 
 
 def load_base_rates() -> dict[str, float]:
@@ -69,7 +65,7 @@ def load_base_rates() -> dict[str, float]:
     return {}
 
 
-def load_reviews(limit: int = 200) -> list[str]:
+def load_reviews(limit: int = 300) -> list[str]:
     if not CORPUS.exists():
         return []
     texts = []
@@ -83,23 +79,44 @@ def load_reviews(limit: int = 200) -> list[str]:
     return texts
 
 
+def guess_cuisine(name: str, fallback: str) -> str:
+    n = name
+    if "Green Tea" in n or "绿茶" in n:
+        return "杭帮菜"
+    rules = [
+        (("火锅", "Hotpot", "hotpot", "Steamboat"), "火锅"),
+        (("咖啡", "coffee", "Coffee", "café", "Café", "brunch", "Brunch"), "咖啡"),
+        (("寿司", "拉面", "Sushi", "Japanese", "Ramen"), "日料"),
+        (("Pizza", "Pasta", "Osteria", "Italian", "牛排", "Steak"), "西餐"),
+        (("Thai", "Vietnamese", "Pho", "东南亚", "印度", "Indian"), "东南亚"),
+        (("Dumpling", "Noodle", "面", "粉"), "面食"),
+        (("BBQ", "Grill", "烧烤", "串"), "烧烤"),
+        (("茶", "Tea", "奶茶"), "茶饮"),
+        (("粤", "港式", "点心", "Cantonese"), "粤菜"),
+        (("KFC", "肯德基", "麦当劳", "汉堡", "Burger", "McDonald"), "快餐"),
+        (("海鲜", "蟹", "Seafood"), "海鲜"),
+    ]
+    low = n.lower()
+    for keys, cuisine in rules:
+        if any(k.lower() in low for k in keys):
+            return cuisine
+    return fallback if fallback not in ("综合", "") else "综合"
+
+
 def build_parking(lat: float, lng: float, idx: int) -> list[dict]:
+    """向东/北偏移生成停车场，尽量避免落进湖面。"""
     lots = []
-    count = random.choice([1, 2, 2, 3])
-    for k in range(count):
-        # 300~900 米随机方位
-        d = random.uniform(0.3, 0.9)
-        angle = random.uniform(0, 6.28)
-        plat = lat + d * 0.009 * (1 if random.random() > 0.5 else -1) * abs(__import__("math").cos(angle))
-        plng = lng + d * 0.011 * (1 if random.random() > 0.5 else -1) * abs(__import__("math").sin(angle))
-        free = random.random() < 0.25
+    for k in range(random.choice([2, 2, 3])):
+        dlat = random.uniform(0.0008, 0.0035)
+        dlng = random.uniform(0.0018, 0.0055)      # 一律往东（城市方向）
+        free = random.random() < 0.22
         lots.append({
             "id": f"P{idx:02d}{k + 1}",
-            "name": random.choice(PARKING_PREFIX) + random.choice(PARKING_SUFFIX),
-            "lat": round(plat, 6),
-            "lng": round(plng, 6),
-            "distance_m": int(d * 1000),
-            "walk_min": max(1, int(d * 1000 / 75)),
+            "name": random.choice(PARKING_NAMES) + random.choice(PARKING_TYPES),
+            "lat": round(lat + dlat, 6),
+            "lng": round(lng + dlng, 6),
+            "distance_m": int((dlat ** 2 + dlng ** 2) ** 0.5 * 111000),
+            "walk_min": max(1, int((dlat ** 2 + dlng ** 2) ** 0.5 * 111000 / 75)),
             "free": free,
             "price_per_hour": 0 if free else random.choice([5, 6, 8, 10]),
             "total_spots": random.choice([80, 120, 200, 350, 500]),
@@ -108,59 +125,80 @@ def build_parking(lat: float, lng: float, idx: int) -> list[dict]:
     return lots
 
 
+def collect_pois() -> list[dict]:
+    items = []
+    if POIS.exists():
+        items.extend(json.loads(POIS.read_text(encoding="utf-8")).get("items", []))
+    if GEO.exists():
+        geo = json.loads(GEO.read_text(encoding="utf-8"))
+        for q, g in geo.items():
+            items.append({"name": g["name"], "lat": g["lat"], "lng": g["lng"],
+                          "cuisine": "综合", "address": g.get("display_name", "")})
+    # 去重（按名称+坐标 4 位）
+    seen = set()
+    uniq = []
+    for it in items:
+        key = (it["name"], round(it["lat"], 4), round(it["lng"], 4))
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(it)
+    return uniq
+
+
 def main() -> None:
     base = load_base_rates()
     reviews = load_reviews()
-    items = []
+    pois = collect_pois()
+    if not pois:
+        raise SystemExit("没有 POI 数据，请先运行 tools/fetch_osm_pois.py")
+    pois = pois[:36]          # 控制数量：地图和列表都更好看
 
-    for i, (name, cuisine, price, lat, lng, tags) in enumerate(RESTAURANTS, start=1):
-        rid = f"R{i:02d}"
-        # 20 维正向率：基础值 + 扰动，按菜系/人均微调
+    restaurants = []
+    for i, poi in enumerate(pois, start=1):
+        cuisine = guess_cuisine(poi["name"], poi.get("cuisine", "综合"))
+        if cuisine == "综合":
+            cuisine = FALLBACK_CUISINES[(i - 1) % len(FALLBACK_CUISINES)]
+        price = int(CUISINE_PRICE.get(cuisine, 80) * random.uniform(0.8, 1.25))
+
         aspects = {}
         for aspect, rate in base.items():
-            jitter = random.uniform(-0.12, 0.12)
-            if cuisine in ("杭帮菜", "粤菜") and aspect in ("口感", "外观"):
-                jitter += 0.05
-            if cuisine == "火锅" and aspect == "服务态度":
-                jitter += 0.04
+            jitter = random.uniform(-0.14, 0.14)
             aspects[aspect] = round(min(0.97, max(0.05, rate + jitter)), 3)
+        avg_pos = sum(aspects.values()) / max(len(aspects), 1)
+        rating = round(min(4.9, max(3.4, 3.2 + avg_pos * 2.2 + random.uniform(-0.3, 0.3))), 1)
 
-        rating = round(random.uniform(3.6, 4.9), 1)
-        # 评分与情感画像弱相关
-        avg_pos = sum(aspects.values()) / len(aspects)
-        rating = round(min(4.9, max(3.5, rating * 0.6 + avg_pos * 4.4 * 0.4)), 1)
-
-        parking = build_parking(lat, lng, i)
-        samples = random.sample(reviews, min(3, len(reviews))) if reviews else []
-
-        items.append({
-            "id": rid,
-            "name": name,
+        dishes = [{"name": n, "price": p} for n, p in DISHES.get(cuisine, DISHES["综合"])]
+        restaurants.append({
+            "id": f"R{i:02d}",
+            "name": poi["name"],
             "cuisine": cuisine,
             "avg_price": price,
             "rating": rating,
-            "review_count": random.randint(120, 6800),
-            "address": f"杭州市西湖区{random.choice(['北山街', '南山路', '延安路', '龙井路', '湖滨路'])}{random.randint(1, 299)}号",
-            "lat": round(lat + random.uniform(-0.002, 0.002), 6),
-            "lng": round(lng + random.uniform(-0.002, 0.002), 6),
-            "tags": tags,
+            "review_count": random.randint(80, 6800),
+            "address": ("杭州市" + (poi.get("address") or "西湖区"))[:80],
+            "lat": round(poi["lat"], 6),
+            "lng": round(poi["lng"], 6),
+            "tags": [cuisine, random.choice(["地铁旁", "老字号", "网红", "排队", "适合聚餐", "环境好"])],
             "aspect_rates": aspects,
-            "parking": parking,
-            "sample_reviews": samples,
+            "parking": build_parking(poi["lat"], poi["lng"], i),
+            "dishes": dishes,
+            "sample_reviews": random.sample(reviews, min(3, len(reviews))) if reviews else [],
         })
 
-    result = {
+    out = {
         "meta": {
-            "source": "自建演示数据（餐厅/停车场）；情感画像来自 14 万条评论的 ABSA 聚合",
-            "count": len(items),
+            "source": "餐厅/坐标：OpenStreetMap Nominatim（ODbL）；画像：14 万条评论 ABSA；停车场为演示数据",
+            "count": len(restaurants),
             "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "note": "餐厅与停车场为演示数据，可替换为 OSM/合规 POI 数据；示例评论来自公开数据集，非该店真实评论",
+            "note": "示例评论来自公开数据集，非该店真实评论；停车场为按坐标偏移生成",
         },
-        "restaurants": items,
+        "restaurants": restaurants,
     }
-    OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"已生成 {len(items)} 家餐厅 -> {OUT}")
-    print("示例:", items[0]["name"], items[0]["rating"], items[0]["parking"][0]["name"])
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"已生成 {len(restaurants)} 家真实 POI 餐厅 -> {OUT}")
+    for r in restaurants[:6]:
+        print(f"  {r['name']} | {r['cuisine']} | {r['lat']:.5f},{r['lng']:.5f}")
 
 
 if __name__ == "__main__":

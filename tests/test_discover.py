@@ -18,9 +18,11 @@ def test_restaurants_list(client, user_token):
 
 
 def test_restaurants_filter_by_cuisine(client, user_token):
-    r = client.get("/api/restaurants?cuisine=火锅", headers=auth(user_token))
-    items = r.json()["items"]
-    assert items and all(i["cuisine"] == "火锅" for i in items)
+    items = client.get("/api/restaurants", headers=auth(user_token)).json()["items"]
+    cuisine = items[0]["cuisine"]
+    r = client.get(f"/api/restaurants?cuisine={cuisine}", headers=auth(user_token))
+    filtered = r.json()["items"]
+    assert filtered and all(i["cuisine"] == cuisine for i in filtered)
 
 
 def test_restaurants_parking_filter(client, user_token):
@@ -38,6 +40,16 @@ def test_restaurant_detail(client, user_token):
     assert len(data["aspect_rates"]) == 20
     assert data["parking"]
     assert isinstance(data["sample_reviews"], list)
+    assert data["dishes"] and data["dishes"][0]["name"]
+
+
+def test_restaurant_ai_review(client, user_token):
+    rid = client.get("/api/restaurants", headers=auth(user_token)).json()["items"][0]["id"]
+    r = client.get(f"/api/restaurants/{rid}/ai-review", headers=auth(user_token))
+    assert r.status_code == 200
+    data = r.json()
+    assert data["summary"]
+    assert isinstance(data["ai"], bool)
 
 
 def test_restaurant_parking_endpoint(client, user_token):
