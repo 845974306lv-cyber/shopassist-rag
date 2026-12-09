@@ -1,12 +1,38 @@
 # ShopAssist · 电商售后智能客服 RAG
 
-一个可复现的电商售后问答系统：**政策类问题走 RAG（混合检索 + 重排），订单类问题走 MySQL，闲聊直接回**。
+![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?logo=fastapi&logoColor=white)
+![Milvus](https://img.shields.io/badge/Milvus-2.4-00A1EA)
+![Tests](https://img.shields.io/badge/tests-41%20passed-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
+
+一个可复现的电商售后问答系统：**政策类问题走 RAG（混合检索 + 重排），订单类问题走 SQL，闲聊直接回**。
 
 本项目由课程项目 `integrated_qa_system` 改造而来，保留了它的分层思路，替换了业务域、数据与检索实现，并补齐了可评估的实验脚本。
 
 > **v2.0 产品化改造**：从“一个聊天框”升级成带业务闭环的售后工作台——
 > 首页 / 订单 / 售后工单 / AI 客服 / 管理后台五个模块，
 > 订单和工单落 SQLite，工单有完整状态机与流转记录，管理端可看指标、管知识库、审批工单。
+
+## 快速开始（3 步）
+
+```powershell
+conda activate edu_rag
+python -m ingestion.build_kb --backend local   # 首次：建向量索引（约 30 秒）
+python app.py                                  # 打开 http://127.0.0.1:8001
+```
+
+演示账号：`xiaomei / 123456`（用户）、`agent / 123456`（客服）、`admin / 123456`（管理员）。
+
+> 需先在 `config.ini` 的 `[llm] api_key` 填入模型 Key（DeepSeek / 通义均可），
+> 否则只能走闲聊与订单路由，政策问答会提示“生成失败”。
+
+### 为什么值得看
+
+- **不是 demo 聊天框**：订单、工单状态机、退款流水、物流轨迹、权限、监控都串起来了；
+- **效果可量化**：两套测试集 + Hit@1/Hit@5/MRR，做过精排窗口对照实验；
+- **工程可运行**：MySQL/SQLite 自动回退、Redis 降级内存、Docker 一键起、41 个 pytest 用例。
 
 ---
 
