@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.8 本地生活助手（餐厅 + 停车）
+- 新增 5 页签：首页 / 发现 / 订单 / 客服 / 我的（售后与管理收进「我的」）
+- 餐厅发现：30 家餐厅、菜系筛选、评分/人均/停车排序、停车信息卡片
+- 餐厅详情：20 维评价画像、附近停车场、示例评论、一键问 AI
+- 新增接口：`/api/restaurants`、`/api/restaurants/{id}`、`/api/restaurants/{id}/parking`、`/api/recommend`
+- 推荐算法：评分 40% + 偏好方面 40% + 停车便利 20%，输出推荐理由
+- 新增 `tools/build_restaurants.py` 生成演示数据（可替换 OSM/合规 POI）
+- 测试增至 59 个
+
 ## v2.7 评论洞察（打通 ABSA 数据）
 - 新增 `tools/build_review_insights.py`：用 ABSA 的 BERT 权重离线批量推理 800 条评论
 - 产出 `data/review_insights.json`：20 个方面的正负分布、整体正向率、典型负向样本

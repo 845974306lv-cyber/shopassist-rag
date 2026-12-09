@@ -76,6 +76,26 @@
       <div class="insight-box" id="insightBox"></div>
     </section>
 
+    <!-- 发现 -->
+    <section class="page" id="page-discover">
+      <div class="filter-row" id="cuisineFilters">
+        <div class="filter active" data-cuisine="全部">全部</div>
+        <div class="filter" data-cuisine="杭帮菜">杭帮菜</div>
+        <div class="filter" data-cuisine="火锅">火锅</div>
+        <div class="filter" data-cuisine="日料">日料</div>
+        <div class="filter" data-cuisine="粤菜">粤菜</div>
+        <div class="filter" data-cuisine="咖啡">咖啡</div>
+        <div class="filter" data-cuisine="面食">面食</div>
+      </div>
+      <div class="filter-row" style="margin-top:8px">
+        <div class="filter" id="parkingToggle">P 停车方便</div>
+        <div class="filter" data-sort="rating">评分最高</div>
+        <div class="filter" data-sort="price">人均最低</div>
+        <div class="filter" data-sort="recommend">综合推荐</div>
+      </div>
+      <div id="restaurantList" style="margin-top:12px"></div>
+    </section>
+
     <!-- 订单 -->
     <section class="page" id="page-orders">
       <div class="filter-row" id="orderFilters">
@@ -87,6 +107,34 @@
         <div class="filter" data-status="已退款">已退款</div>
       </div>
       <div id="orderList"></div>
+    </section>
+
+    <!-- 我的 -->
+    <section class="page" id="page-profile">
+      <div class="profile-card">
+        <div class="avatar" style="width:48px;height:48px;font-size:18px" id="profileAvatar">美</div>
+        <div style="flex:1">
+          <div style="font-size:16px;font-weight:700" id="profileName">--</div>
+          <div style="font-size:12px;color:var(--sub)" id="profileMeta">--</div>
+        </div>
+      </div>
+      <div class="menu-list">
+        <div class="menu-item" onclick="switchTab('tickets')">
+          <span>我的售后工单</span><span class="arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="switchTab('admin')" id="menuAdmin">
+          <span>管理后台</span><span class="arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="switchTab('chat')">
+          <span>AI 客服</span><span class="arrow">›</span>
+        </div>
+        <div class="menu-item" onclick="logout()">
+          <span>退出登录</span><span class="arrow">›</span>
+        </div>
+      </div>
+      <div style="text-align:center;color:#9ca3af;font-size:11px;margin-top:24px">
+        ShopAssist v2.8 · 本地生活助手
+      </div>
     </section>
 
     <!-- 售后 -->
@@ -184,10 +232,10 @@
   <nav class="nav">
     <div class="nav-inner">
       <div class="nav-item active" data-tab="home">首页</div>
+      <div class="nav-item" data-tab="discover">发现</div>
       <div class="nav-item" data-tab="orders">订单</div>
-      <div class="nav-item" data-tab="tickets">售后</div>
       <div class="nav-item" data-tab="chat">客服</div>
-      <div class="nav-item" data-tab="admin" id="navAdmin">管理</div>
+      <div class="nav-item" data-tab="profile">我的</div>
     </div>
   </nav>
 
@@ -247,6 +295,19 @@
       <div id="insightList"></div>
       <div class="modal-actions" style="margin-top:16px">
         <button class="btn" onclick="closeInsight()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：餐厅详情 -->
+  <div class="modal-mask" id="restaurantModal">
+    <div class="modal" style="max-width:520px">
+      <h3 id="rTitle">餐厅</h3>
+      <div class="hint" id="rHint"></div>
+      <div id="rBody"></div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button class="btn" onclick="closeRestaurant()">关闭</button>
+        <button class="btn primary" id="rAskBtn">问 AI 这家店</button>
       </div>
     </div>
   </div>

@@ -93,7 +93,12 @@ function applyUser() {
   $("#userLevel").textContent = u.role === "admin" ? "管理员" : (u.role === "agent" ? "客服" : u.level);
   $("#avatar").textContent = u.name.slice(0, 1);
   const isStaff = u.role === "admin" || u.role === "agent";
-  $("#navAdmin").style.display = isStaff ? "" : "none";
+  const menuAdmin = $("#menuAdmin");
+  if (menuAdmin) menuAdmin.style.display = isStaff ? "" : "none";
+  const pName = $("#profileName"), pMeta = $("#profileMeta"), pAvatar = $("#profileAvatar");
+  if (pName) pName.textContent = u.name;
+  if (pMeta) pMeta.textContent = `${u.role === "admin" ? "管理员" : u.role === "agent" ? "客服" : u.level} · @${u.username}`;
+  if (pAvatar) pAvatar.textContent = u.name.slice(0, 1);
 }
 
 async function bootstrap() {
@@ -118,7 +123,8 @@ async function bootstrap() {
     const me = await api("/api/auth/me");
     state.user = me;
     applyUser();
-    switchTab(urlTab && ["home", "orders", "tickets", "chat", "admin"].includes(urlTab) ? urlTab : "home");
+    const allowed = ["home", "discover", "orders", "tickets", "chat", "admin", "profile"];
+    switchTab(urlTab && allowed.includes(urlTab) ? urlTab : "home");
   } catch (e) {
     showLogin();
   }
@@ -136,6 +142,7 @@ function switchTab(name) {
   const page = $(`#page-${name}`);
   if (page) page.classList.add("active");
   if (name === "home") loadHome();
+  if (name === "discover") loadDiscover();
   if (name === "orders") loadOrders();
   if (name === "tickets") loadTickets();
   if (name === "admin") loadAdmin();
@@ -748,6 +755,105 @@ function newSession() {
   toast("已开启新会话");
 }
 
+/* ---------------- 发现 · 餐厅 ---------------- */
+state.discover = { cuisine: "全部", sort: "recommend", parking: false };
+
+async function loadDiscover() {
+  const d = state.discover;
+  const params = new URLSearchParams({
+    cuisine: d.cuisine, sort: d.sort,
+    parking: d.parking ? "1" : "0",
+  });
+  try {
+    const data = await api("/api/restaurants?" + params.toString());
+    const list = data.items || [];
+    $("#restaurantList").innerHTML = list.length ? list.map(r => `
+      <div class="rest-card" onclick="openRestaurant('${r.id}')">
+        <div class="rest-top">
+          <div>
+            <div class="rest-name">${esc(r.name)}</div>
+            <div class="rest-sub">${esc(r.cuisine)} · 人均 ¥${r.avg_price} · ${r.review_count} 条评价</div>
+          </div>
+          <div class="rest-score">${r.rating.toFixed(1)} 分</div>
+        </div>
+        <div class="rest-tags">${(r.tags || []).map(t => `<span class="tag-mini">${esc(t)}</span>`).join("")}</div>
+        ${r.parking ? `<div class="rest-park">步行 ${r.parking.walk_min} 分钟可达「${esc(r.parking.name)}」${r.parking.free ? " · 免费" : ""}</div>` : ""}
+        <div class="rest-why">${(r.reasons || []).map(esc).join(" · ")}</div>
+      </div>`).join("") : `<div class="empty">没有符合条件的餐厅</div>`;
+  } catch (e) {
+    toast("餐厅加载失败：" + e.message);
+  }
+}
+
+function bindDiscoverFilters() {
+  $$("#cuisineFilters .filter").forEach(f => f.addEventListener("click", () => {
+    $$("#cuisineFilters .filter").forEach(x => x.classList.remove("active"));
+    f.classList.add("active");
+    state.discover.cuisine = f.dataset.cuisine;
+    loadDiscover();
+  }));
+
+  $$("[data-sort]").forEach(f => f.addEventListener("click", () => {
+    $$("[data-sort]").forEach(x => x.classList.remove("active"));
+    f.classList.add("active");
+    state.discover.sort = f.dataset.sort;
+    loadDiscover();
+  }));
+
+  const park = $("#parkingToggle");
+  if (park) park.addEventListener("click", () => {
+    state.discover.parking = !state.discover.parking;
+    park.classList.toggle("active", state.discover.parking);
+    loadDiscover();
+  });
+}
+
+async function openRestaurant(id) {
+  try {
+    const r = await api(`/api/restaurants/${id}`);
+    $("#rTitle").textContent = r.name;
+    $("#rHint").textContent = `${r.cuisine} · 人均 ¥${r.avg_price} · ${r.rating.toFixed(1)} 分 · ${r.address}`;
+
+    const aspects = Object.entries(r.aspect_rates || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const bars = aspects.map(([name, rate]) => `
+      <div class="insight-row">
+        <span class="insight-name">${esc(name)}</span>
+        <div class="bar-track"><div class="bar-fill pos" style="width:${Math.round(rate * 100)}%"></div></div>
+        <span class="insight-val">${Math.round(rate * 100)}%</span>
+      </div>`).join("");
+
+    const parking = (r.parking || []).map(p => `
+      <div class="insight-row">
+        <span class="insight-name" style="width:150px">${esc(p.name)}</span>
+        <span style="flex:1;font-size:12px;color:var(--sub)">${p.distance_m}m · 步行 ${p.walk_min} 分钟 · ${p.free ? "免费" : "¥" + p.price_per_hour + "/小时"}</span>
+      </div>`).join("");
+
+    const reviews = (r.sample_reviews || []).map(t => `
+      <div style="font-size:12px;color:var(--sub);margin:6px 0;padding-left:8px;border-left:2px solid var(--line)">${esc(t)}</div>`).join("");
+
+    $("#rBody").innerHTML = `
+      <div style="font-weight:700;margin:10px 0 6px">评价画像（前 6 项好评率）</div>
+      ${bars}
+      <div style="font-weight:700;margin:14px 0 6px">附近停车</div>
+      ${parking || '<div class="empty">暂无停车数据</div>'}
+      <div style="font-weight:700;margin:14px 0 6px">示例评论 <span style="font-weight:400;font-size:11px;color:#9ca3af">（来自公开数据集，非本店真实评论）</span></div>
+      ${reviews || '<div class="empty">暂无评论</div>'}`;
+
+    $("#rAskBtn").onclick = () => {
+      closeRestaurant();
+      askQuick(`帮我分析一下「${r.name}」适不适合带家人去，主要看停车和口味`);
+    };
+    $("#restaurantModal").classList.add("show");
+  } catch (e) {
+    toast("餐厅详情加载失败：" + e.message);
+  }
+}
+
+function closeRestaurant() {
+  $("#restaurantModal").classList.remove("show");
+}
+
 /* ---------------- 启动 ---------------- */
 $$(".nav-item").forEach(n => n.addEventListener("click", () => switchTab(n.dataset.tab)));
+bindDiscoverFilters();
 bootstrap();

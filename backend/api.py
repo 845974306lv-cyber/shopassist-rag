@@ -116,6 +116,51 @@ def review_insights(user: User = Depends(get_current_user)):
     return data
 
 
+# ---------------- 发现 · 餐厅 ----------------
+@router.get("/restaurants")
+def restaurants(cuisine: str = "全部", max_price: int = 0, min_rating: float = 0,
+                parking: int = 0, sort: str = "recommend", q: str = "",
+                prefer: str = "", user: User = Depends(get_current_user)):
+    from backend import discover
+
+    prefers = [p for p in prefer.split(",") if p]
+    rows = discover.list_restaurants(
+        cuisine=cuisine, max_price=max_price or None, min_rating=min_rating or None,
+        parking_only=bool(parking), sort=sort, q=q or None, prefers=prefers,
+    )
+    return {"meta": discover.meta(), "items": rows, "total": len(rows)}
+
+
+@router.get("/restaurants/{rid}")
+def restaurant_detail(rid: str, user: User = Depends(get_current_user)):
+    from backend import discover
+
+    data = discover.get_restaurant(rid)
+    if not data:
+        raise HTTPException(404, "餐厅不存在")
+    return data
+
+
+@router.get("/restaurants/{rid}/parking")
+def restaurant_parking(rid: str, user: User = Depends(get_current_user)):
+    from backend import discover
+
+    data = discover.get_restaurant(rid)
+    if not data:
+        raise HTTPException(404, "餐厅不存在")
+    return {"restaurant": {"id": data["id"], "name": data["name"], "lat": data["lat"], "lng": data["lng"]},
+            "parking": discover.nearby_parking(rid)}
+
+
+@router.get("/recommend")
+def recommend(prefer: str = "", top: int = 6, user: User = Depends(get_current_user)):
+    from backend import discover
+
+    prefers = [p for p in prefer.split(",") if p]
+    top = max(1, min(top, 20))
+    return {"prefer": prefers, "items": discover.recommend(prefers, top)}
+
+
 # ---------------- 订单 ----------------
 @router.get("/orders")
 def get_orders(status: str = "全部", user: User = Depends(get_current_user),
