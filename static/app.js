@@ -899,6 +899,53 @@ function closeRestaurant() {
   $("#restaurantModal").classList.remove("show");
 }
 
+/* ---------------- 坐标系转换：WGS84 ↔ GCJ-02（高德） ---------------- */
+const _PI = Math.PI, _A = 6378245.0, _EE = 0.00669342162296594323;
+
+function _outOfChina(lat, lng) {
+  return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+}
+function _tLat(x, y) {
+  let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+  r += (20 * Math.sin(6 * x * _PI) + 20 * Math.sin(2 * x * _PI)) * 2 / 3;
+  r += (20 * Math.sin(y * _PI) + 40 * Math.sin(y / 3 * _PI)) * 2 / 3;
+  r += (160 * Math.sin(y / 12 * _PI) + 320 * Math.sin(y * _PI / 30)) * 2 / 3;
+  return r;
+}
+function _tLng(x, y) {
+  let r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+  r += (20 * Math.sin(6 * x * _PI) + 20 * Math.sin(2 * x * _PI)) * 2 / 3;
+  r += (20 * Math.sin(x * _PI) + 40 * Math.sin(x / 3 * _PI)) * 2 / 3;
+  r += (150 * Math.sin(x / 12 * _PI) + 300 * Math.sin(x / 30 * _PI)) * 2 / 3;
+  return r;
+}
+function wgs84ToGcj02(lat, lng) {
+  if (_outOfChina(lat, lng)) return { lat, lng };
+  let dLat = _tLat(lng - 105, lat - 35);
+  let dLng = _tLng(lng - 105, lat - 35);
+  const radLat = lat / 180 * _PI;
+  let magic = Math.sin(radLat);
+  magic = 1 - _EE * magic * magic;
+  const sqrtMagic = Math.sqrt(magic);
+  dLat = (dLat * 180) / ((_A * (1 - _EE)) / (magic * sqrtMagic) * _PI);
+  dLng = (dLng * 180) / (_A / sqrtMagic * Math.cos(radLat) * _PI);
+  return { lat: lat + dLat, lng: lng + dLng };
+}
+function gcj02ToWgs84(lat, lng) {
+  const g = wgs84ToGcj02(lat, lng);
+  return { lat: lat * 2 - g.lat, lng: lng * 2 - g.lng };
+}
+
+/* ---------------- 高德路线（URI API，免 Key） ---------------- */
+function amapRouteUrl(fromLat, fromLng, toLat, toLng, toName) {
+  const f = wgs84ToGcj02(fromLat, fromLng);
+  const t = wgs84ToGcj02(toLat, toLng);
+  return "https://uri.amap.com/navigation?" +
+    `from=${f.lng.toFixed(6)},${f.lat.toFixed(6)},我的位置` +
+    `&to=${t.lng.toFixed(6)},${t.lat.toFixed(6)},${encodeURIComponent(toName || "目的地")}` +
+    "&mode=car&policy=1&src=ShopAssist&coordinate=gaode&callnative=1";
+}
+
 /* ---------------- 地图（Leaflet + 高德瓦片，失败回退 SVG） ---------------- */
 let _map = null, _markerLayer = null, _nearbyCircle = null, _routeLine = null;
 
@@ -930,8 +977,11 @@ function ensureMap() {
     L.control.scale({ imperial: false }).addTo(_map);
     _markerLayer = L.layerGroup().addTo(_map);
 
-    // 点击空白处 → 区域搜索
-    _map.on("click", (e) => searchNearby(e.latlng.lat, e.latlng.lng));
+    // 点击空白处 → 区域搜索（地图坐标是 GCJ-02，先转回 WGS84 再查库）
+    _map.on("click", (e) => {
+      const w = gcj02ToWgs84(e.latlng.lat, e.latlng.lng);
+      searchNearby(w.lat, w.lng);
+    });
   }
   return _map;
 }
@@ -943,7 +993,8 @@ async function searchNearby(lat, lng) {
     state._nearby = { lat, lng, items };
 
     if (_nearbyCircle) { _map.removeLayer(_nearbyCircle); }
-    _nearbyCircle = L.circle([lat, lng], {
+    const gc = wgs84ToGcj02(lat, lng);
+    _nearbyCircle = L.circle([gc.lat, gc.lng], {
       radius: 1200, color: "#1f6feb", weight: 1, fillColor: "#1f6feb", fillOpacity: 0.08,
     }).addTo(_map);
 
@@ -973,7 +1024,8 @@ function renderMap(list) {
   _markerLayer.clearLayers();
   const pts = [];
   (list || []).forEach(r => {
-    const ll = [r.lat, r.lng];
+    const g = wgs84ToGcj02(r.lat, r.lng);      // 高德瓦片用 GCJ-02
+    const ll = [g.lat, g.lng];
     pts.push(ll);
     L.circleMarker(ll, { radius: 8, color: "#fff", weight: 2, fillColor: parkColor(r), fillOpacity: 1 })
       .bindPopup(`<div><b>${esc(r.name)}</b><br>
@@ -984,7 +1036,8 @@ function renderMap(list) {
       .addTo(_markerLayer);
 
     if (r.parking && r.parking.lat != null) {
-      L.circleMarker([r.parking.lat, r.parking.lng], {
+      const pg = wgs84ToGcj02(r.parking.lat, r.parking.lng);
+      L.circleMarker([pg.lat, pg.lng], {
         radius: 4, color: "#1f6feb", weight: 1, fillColor: "#1f6feb", fillOpacity: 1,
       }).bindTooltip(r.parking.name, { direction: "top" }).addTo(_markerLayer);
     }
@@ -1126,16 +1179,33 @@ function currentPoint() {
   });
 }
 
-async function routeTo(r) {
+function routeTo(r) {
+  // 先同步开窗口，避免 async 之后被浏览器拦截
+  const win = window.open("about:blank", "_blank");
+  currentPoint().then(async (from) => {
+    const url = amapRouteUrl(from[0], from[1], r.lat, r.lng, r.name);
+    if (win) {
+      try { win.location.href = url; } catch (e) { window.open(url, "_blank"); }
+      toast("已在高德地图打开路线");
+    } else {
+      await drawInAppRoute(r, from);
+      toast("弹窗被拦截，已用站内估算");
+    }
+  });
+}
+
+async function drawInAppRoute(r, from) {
+  const f = wgs84ToGcj02(from[0], from[1]);
+  const t = wgs84ToGcj02(r.lat, r.lng);
+  if (_routeLine && _map) _map.removeLayer(_routeLine);
+  _routeLine = L.polyline([[f.lat, f.lng], [t.lat, t.lng]], {
+    color: "#1f6feb", weight: 4, dashArray: "6 8",
+  }).addTo(_map);
+  _map.fitBounds(_routeLine.getBounds(), { padding: [40, 40] });
+
   try {
-    const from = await currentPoint();
     const d = await api(`/api/route?from_lat=${from[0]}&from_lng=${from[1]}&to_lat=${r.lat}&to_lng=${r.lng}`);
-    if (_routeLine && _map) _map.removeLayer(_routeLine);
-    _routeLine = L.polyline([from, [r.lat, r.lng]], {
-      color: "#1f6feb", weight: 4, dashArray: "6 8",
-    }).addTo(_map);
-    _map.fitBounds(_routeLine.getBounds(), { padding: [40, 40] });
-    L.popup().setLatLng([r.lat, r.lng]).setContent(
+    L.popup().setLatLng([t.lat, t.lng]).setContent(
       `距您 <b>${d.distance_m}m</b><br>步行约 ${d.walk_min} 分钟 · 骑行 ${d.bike_min} 分钟 · 驾车 ${d.drive_min} 分钟<br>
        <span style="color:#9ca3af">${d.note}</span>`
     ).openOn(_map);

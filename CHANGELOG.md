@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.3 高德路线 + 坐标纠偏
+- 「路线」按钮改为直接唤起**高德地图路线规划**（URI API，无需 Key），被拦截时回退站内估算
+- 修复坐标系：OSM(WGS84) ↔ 高德(GCJ-02) 双向转换，标记与道路对齐、区域搜索反算正确
+- 新增 `?tab=discover&open=<id>` 深链接
+
 ## v3.2 真实店铺 + 发现页 AI
 - 餐厅数据换成 **OSM Nominatim 真实 POI**（36 家，真实名称与经纬度，不再落进湖里）
 - 新增 `tools/fetch_osm_pois.py`（抓 POI）、`tools/geocode_restaurants.py`（按名称地理编码）
