@@ -32,7 +32,24 @@ python app.py                                  # 打开 http://127.0.0.1:8001
 
 - **不是 demo 聊天框**：订单、工单状态机、退款流水、物流轨迹、权限、监控都串起来了；
 - **效果可量化**：两套测试集 + Hit@1/Hit@5/MRR，做过精排窗口对照实验；
-- **工程可运行**：MySQL/SQLite 自动回退、Redis 降级内存、Docker 一键起、41 个 pytest 用例。
+- **工程可运行**：MySQL/SQLite 自动回退、Redis 降级内存、Docker 一键起、51 个 pytest 用例。
+
+### 两类数据，两个引擎
+
+| 数据 | 用途 | 在哪 |
+|---|---|---|
+| 16 篇售后政策文档（94 个子块） | RAG 知识库：回答“退款多久到账” | `data/raw/` + 向量索引 |
+| **14 万条餐饮评论**（AI Challenger 2018，去重后 140,493） | **ABSA 情感模型**：20 个方面的正负分布 | `tools/build_review_insights.py` → `data/review_insights.json` |
+
+评论部分的做法是**离线批量推理 + 在线读聚合结果**：
+
+```powershell
+# 用 ABSA 项目的 BERT 权重跑 800 条样本，生成聚合 JSON（约 1~2 分钟）
+python tools/build_review_insights.py
+```
+
+产物在首页「评价洞察」卡片展示：用户最不满意的 3 个方面、整体正向率，点开可看 20 项明细。
+这样设计的原因：BERT 推理不该压在线请求上，离线算好、在线毫秒级读取。
 
 ---
 
@@ -101,7 +118,7 @@ python app.py                                  # 打开 http://127.0.0.1:8001
 
 ```powershell
 python -m pytest tests -q
-# 49 passed
+# 51 passed
 ```
 
 覆盖：密码哈希/令牌、登录成功失败、未登录 401、越权 403、订单数据隔离、工单状态机全流程、非法流转 400。

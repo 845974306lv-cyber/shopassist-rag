@@ -1,0 +1,346 @@
+{
+  "meta": {
+    "source": "AI Challenger 2018 餐饮评论（与 ASAP 合并去重后 140,493 条）",
+    "sample": 800,
+    "model": "bert-base-chinese + 20×4 分类头（best.pt）",
+    "device": "cpu",
+    "created_at": "2026-12-09 15:22"
+  },
+  "overall": {
+    "pos": 4304,
+    "neg": 1262,
+    "neu": 1283,
+    "na": 9151,
+    "reviews": 800,
+    "positive_rate": 0.269
+  },
+  "aspects": [
+    {
+      "name": "location_traffic_convenience",
+      "name_cn": "交通便利",
+      "pos": 166,
+      "neg": 9,
+      "neu": 11,
+      "na": 614,
+      "mentioned": 186,
+      "positive_rate": 0.892,
+      "negative_rate": 0.048
+    },
+    {
+      "name": "location_distance_from_business_district",
+      "name_cn": "距离商圈",
+      "pos": 200,
+      "neg": 6,
+      "neu": 4,
+      "na": 590,
+      "mentioned": 210,
+      "positive_rate": 0.952,
+      "negative_rate": 0.029
+    },
+    {
+      "name": "location_easy_to_find",
+      "name_cn": "容易寻找",
+      "pos": 144,
+      "neg": 34,
+      "neu": 36,
+      "na": 586,
+      "mentioned": 214,
+      "positive_rate": 0.673,
+      "negative_rate": 0.159
+    },
+    {
+      "name": "service_wait_time",
+      "name_cn": "排队时间",
+      "pos": 54,
+      "neg": 47,
+      "neu": 64,
+      "na": 635,
+      "mentioned": 165,
+      "positive_rate": 0.327,
+      "negative_rate": 0.285
+    },
+    {
+      "name": "service_waiters_attitude",
+      "name_cn": "服务态度",
+      "pos": 269,
+      "neg": 118,
+      "neu": 92,
+      "na": 321,
+      "mentioned": 479,
+      "positive_rate": 0.562,
+      "negative_rate": 0.246
+    },
+    {
+      "name": "service_parking_convenience",
+      "name_cn": "停车方便",
+      "pos": 28,
+      "neg": 6,
+      "neu": 4,
+      "na": 762,
+      "mentioned": 38,
+      "positive_rate": 0.737,
+      "negative_rate": 0.158
+    },
+    {
+      "name": "service_serving_speed",
+      "name_cn": "上菜速度",
+      "pos": 140,
+      "neg": 93,
+      "neu": 32,
+      "na": 535,
+      "mentioned": 265,
+      "positive_rate": 0.528,
+      "negative_rate": 0.351
+    },
+    {
+      "name": "price_level",
+      "name_cn": "价格水平",
+      "pos": 117,
+      "neg": 125,
+      "neu": 107,
+      "na": 451,
+      "mentioned": 349,
+      "positive_rate": 0.335,
+      "negative_rate": 0.358
+    },
+    {
+      "name": "price_cost_effective",
+      "name_cn": "性价比",
+      "pos": 216,
+      "neg": 77,
+      "neu": 47,
+      "na": 460,
+      "mentioned": 340,
+      "positive_rate": 0.635,
+      "negative_rate": 0.226
+    },
+    {
+      "name": "price_discount",
+      "name_cn": "折扣力度",
+      "pos": 107,
+      "neg": 38,
+      "neu": 122,
+      "na": 533,
+      "mentioned": 267,
+      "positive_rate": 0.401,
+      "negative_rate": 0.142
+    },
+    {
+      "name": "environment_decoration",
+      "name_cn": "装修",
+      "pos": 274,
+      "neg": 18,
+      "neu": 63,
+      "na": 445,
+      "mentioned": 355,
+      "positive_rate": 0.772,
+      "negative_rate": 0.051
+    },
+    {
+      "name": "environment_noise",
+      "name_cn": "嘈杂",
+      "pos": 168,
+      "neg": 21,
+      "neu": 32,
+      "na": 579,
+      "mentioned": 221,
+      "positive_rate": 0.76,
+      "negative_rate": 0.095
+    },
+    {
+      "name": "environment_space",
+      "name_cn": "空间",
+      "pos": 195,
+      "neg": 41,
+      "neu": 68,
+      "na": 496,
+      "mentioned": 304,
+      "positive_rate": 0.641,
+      "negative_rate": 0.135
+    },
+    {
+      "name": "environment_cleaness",
+      "name_cn": "卫生",
+      "pos": 204,
+      "neg": 91,
+      "neu": 41,
+      "na": 464,
+      "mentioned": 336,
+      "positive_rate": 0.607,
+      "negative_rate": 0.271
+    },
+    {
+      "name": "dish_portion",
+      "name_cn": "分量",
+      "pos": 224,
+      "neg": 154,
+      "neu": 59,
+      "na": 363,
+      "mentioned": 437,
+      "positive_rate": 0.513,
+      "negative_rate": 0.352
+    },
+    {
+      "name": "dish_taste",
+      "name_cn": "口感",
+      "pos": 440,
+      "neg": 50,
+      "neu": 195,
+      "na": 115,
+      "mentioned": 685,
+      "positive_rate": 0.642,
+      "negative_rate": 0.073
+    },
+    {
+      "name": "dish_look",
+      "name_cn": "外观",
+      "pos": 299,
+      "neg": 92,
+      "neu": 61,
+      "na": 348,
+      "mentioned": 452,
+      "positive_rate": 0.662,
+      "negative_rate": 0.204
+    },
+    {
+      "name": "dish_recommendation",
+      "name_cn": "推荐程度",
+      "pos": 211,
+      "neg": 25,
+      "neu": 9,
+      "na": 555,
+      "mentioned": 245,
+      "positive_rate": 0.861,
+      "negative_rate": 0.102
+    },
+    {
+      "name": "others_overall_experience",
+      "name_cn": "整体感受",
+      "pos": 443,
+      "neg": 108,
+      "neu": 182,
+      "na": 67,
+      "mentioned": 733,
+      "positive_rate": 0.604,
+      "negative_rate": 0.147
+    },
+    {
+      "name": "others_willing_to_consume_again",
+      "name_cn": "再来意愿",
+      "pos": 405,
+      "neg": 109,
+      "neu": 54,
+      "na": 232,
+      "mentioned": 568,
+      "positive_rate": 0.713,
+      "negative_rate": 0.192
+    }
+  ],
+  "top_negative": [
+    {
+      "name": "price_level",
+      "name_cn": "价格水平",
+      "pos": 117,
+      "neg": 125,
+      "neu": 107,
+      "na": 451,
+      "mentioned": 349,
+      "positive_rate": 0.335,
+      "negative_rate": 0.358
+    },
+    {
+      "name": "dish_portion",
+      "name_cn": "分量",
+      "pos": 224,
+      "neg": 154,
+      "neu": 59,
+      "na": 363,
+      "mentioned": 437,
+      "positive_rate": 0.513,
+      "negative_rate": 0.352
+    },
+    {
+      "name": "service_serving_speed",
+      "name_cn": "上菜速度",
+      "pos": 140,
+      "neg": 93,
+      "neu": 32,
+      "na": 535,
+      "mentioned": 265,
+      "positive_rate": 0.528,
+      "negative_rate": 0.351
+    },
+    {
+      "name": "service_wait_time",
+      "name_cn": "排队时间",
+      "pos": 54,
+      "neg": 47,
+      "neu": 64,
+      "na": 635,
+      "mentioned": 165,
+      "positive_rate": 0.327,
+      "negative_rate": 0.285
+    },
+    {
+      "name": "environment_cleaness",
+      "name_cn": "卫生",
+      "pos": 204,
+      "neg": 91,
+      "neu": 41,
+      "na": 464,
+      "mentioned": 336,
+      "positive_rate": 0.607,
+      "negative_rate": 0.271
+    }
+  ],
+  "samples": [
+    {
+      "text": "哎 今天在这家买面包 心情挺不愉快的 明明台面上只有肉松餐包 和菠萝餐包的标示 买单时发现买的是杏仁餐包 不吃杏仁的我只能换 结账的是店长开始没理我 先帮后面买",
+      "negative_aspects": [
+        "服务态度",
+        "卫生",
+        "整体感受",
+        "再来意愿"
+      ]
+    },
+    {
+      "text": "魔都变的超级冷，所以偶尔当外卖党一下喽。不得不说其实快餐基本都差不多，但是感觉肯德基学生时代的一部分啊，而且原味鸡怎么吃都好吃，不过现在价格提了一次又一次，东西",
+      "negative_aspects": [
+        "价格水平",
+        "折扣力度",
+        "分量"
+      ]
+    },
+    {
+      "text": "他团队公司上班的地方很近。公司大家经常聚会去那边吃。团队大家一起过去了吃吃还是比较方便的。周围吃的东西也比较多。有几个菜还可以。就是地板非常的滑，地板非常滑，大",
+      "negative_aspects": [
+        "服务态度",
+        "装修",
+        "卫生",
+        "外观",
+        "整体感受"
+      ]
+    },
+    {
+      "text": "闪惠每次都看到这家，这次终于来尝试一波。但是360很快就抢完了，于是来了建文店。感觉建文店的装修不错，整体店面要整洁明亮的多。\n        产品方面芝士切块",
+      "negative_aspects": [
+        "价格水平",
+        "分量"
+      ]
+    },
+    {
+      "text": "不知道怎么存活下来的一家店！菜难吃的要命！破生蚝需要排队限领两个每次！看那么多人排，拉到吧！直接不吃了！其他的菜要命油大！要么咸死！反正自助餐的宗旨就是这样！油",
+      "negative_aspects": [
+        "服务态度",
+        "上菜速度",
+        "价格水平",
+        "卫生",
+        "分量",
+        "口感",
+        "外观",
+        "整体感受",
+        "再来意愿"
+      ]
+    }
+  ]
+}

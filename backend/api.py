@@ -107,6 +107,15 @@ def list_faqs(user: User = Depends(get_current_user), db: Session = Depends(get_
     return [{"id": f.id, "question": f.question, "answer": f.answer, "category": f.category} for f in rows]
 
 
+@router.get("/review-insights")
+def review_insights(user: User = Depends(get_current_user)):
+    """评价洞察：来自 14 万条餐饮评论的离线 ABSA 聚合结果。"""
+    data = services.review_insights()
+    if not data:
+        raise HTTPException(404, "评价洞察未生成，请先运行 tools/build_review_insights.py")
+    return data
+
+
 # ---------------- 订单 ----------------
 @router.get("/orders")
 def get_orders(status: str = "全部", user: User = Depends(get_current_user),

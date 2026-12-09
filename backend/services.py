@@ -9,6 +9,7 @@ import json
 import hashlib
 import threading
 import time
+from pathlib import Path
 from datetime import date, datetime, timedelta
 from typing import Iterator
 
@@ -630,6 +631,24 @@ def metrics_ab(db: Session) -> dict:
         })
     return {"experiment_enabled": conf._getbool("experiment", "enabled", False),  # noqa: SLF001
             "groups": groups}
+
+
+# ---------------- 评价洞察（离线 ABSA 结果） ----------------
+_insights_cache: tuple[float, dict] | None = None
+
+
+def review_insights() -> dict | None:
+    """读取 tools/build_review_insights.py 生成的聚合结果（毫秒级）。"""
+    global _insights_cache
+    path = Path(conf.DATA_DIR) / "review_insights.json"
+    if not path.exists():
+        return None
+    mtime = path.stat().st_mtime
+    if _insights_cache and _insights_cache[0] == mtime:
+        return _insights_cache[1]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    _insights_cache = (mtime, data)
+    return data
 
 
 # ---------------- 会话质检 ----------------

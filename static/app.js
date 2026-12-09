@@ -165,6 +165,8 @@ async function loadHome() {
     $("#hotQuestions").innerHTML = data.hot_questions.map(q => `
       <span class="chip" onclick="askQuick('${esc(q.question)}')">${esc(q.question)}</span>`).join("");
 
+    loadInsights();
+
     const pending = data.stats.tickets_pending || 0;
     $("#todoTitle").textContent = pending ? `${pending} 个售后处理中` : "暂无待处理售后";
     $("#todoDesc").textContent = pending ? "点击查看进度，或联系客服催办" : "有问题随时找 AI 客服";
@@ -172,6 +174,53 @@ async function loadHome() {
   } catch (e) {
     toast("首页加载失败：" + e.message);
   }
+}
+
+async function loadInsights() {
+  try {
+    const d = await api("/api/review-insights");
+    state.insights = d;
+    const overall = Math.round((d.overall.positive_rate || 0) * 100);
+    $("#insightMeta").textContent = `${d.meta.sample} 条样本 · 整体正向率 ${overall}%`;
+
+    const top = (d.top_negative || []).slice(0, 3);
+    $("#insightBox").innerHTML = `
+      <div class="insight-top">
+        <b>用户最不满意的 3 个方面</b>
+        <span style="font-size:12px;color:var(--blue);cursor:pointer" onclick="openInsight()">查看全部 20 项 ›</span>
+      </div>
+      ${top.map(a => `
+        <div class="insight-row">
+          <span class="insight-name">${esc(a.name_cn)}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, a.negative_rate * 100)}%"></div></div>
+          <span class="insight-val">${(a.negative_rate * 100).toFixed(0)}% 负向</span>
+        </div>`).join("")}
+      <div style="font-size:11px;color:#9ca3af;margin-top:8px">
+        ${esc(d.meta.model)} · 样本 ${d.meta.sample} 条 · 生成于 ${esc(d.meta.created_at)}
+      </div>`;
+  } catch (e) {
+    $("#insightBox").innerHTML =
+      `<div class="empty" style="padding:16px 0">评价洞察未生成：运行 tools/build_review_insights.py 后刷新</div>`;
+  }
+}
+
+function openInsight() {
+  const d = state.insights;
+  if (!d) return;
+  $("#insightHint").textContent =
+    `${d.meta.source} · 样本 ${d.meta.sample} 条 · ${d.meta.model}`;
+  const rows = [...(d.aspects || [])].sort((a, b) => b.negative_rate - a.negative_rate);
+  $("#insightList").innerHTML = rows.map(a => `
+    <div class="insight-row">
+      <span class="insight-name">${esc(a.name_cn)}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, a.negative_rate * 100)}%"></div></div>
+      <span class="insight-val">${(a.negative_rate * 100).toFixed(0)}% / ${a.mentioned}提及</span>
+    </div>`).join("");
+  $("#insightModal").classList.add("show");
+}
+
+function closeInsight() {
+  $("#insightModal").classList.remove("show");
 }
 
 function askQuick(text) {

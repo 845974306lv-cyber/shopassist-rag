@@ -71,6 +71,9 @@
 
       <div class="section-title">热门问题 <small>点击直接问 AI</small></div>
       <div class="chip-row" id="hotQuestions"></div>
+
+      <div class="section-title">评价洞察 <small id="insightMeta">来自 14 万条餐饮评论</small></div>
+      <div class="insight-box" id="insightBox"></div>
     </section>
 
     <!-- 订单 -->
@@ -232,6 +235,18 @@
       <div class="timeline" id="trackingTimeline"></div>
       <div class="modal-actions" style="margin-top:16px">
         <button class="btn" onclick="closeTracking()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：评价洞察 -->
+  <div class="modal-mask" id="insightModal">
+    <div class="modal">
+      <h3>评价洞察 · 20 个方面</h3>
+      <div class="hint" id="insightHint"></div>
+      <div id="insightList"></div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button class="btn" onclick="closeInsight()">关闭</button>
       </div>
     </div>
   </div>
