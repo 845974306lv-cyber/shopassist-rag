@@ -20,3 +20,7 @@ models/
 # 本地覆盖配置（含真实 Key，禁止提交）
 # local overrides (secrets, never commit)
 config.local.ini
+
+# 选图临时目录与对比图
+_pick/
+docs/screenshots/dish_candidates.png

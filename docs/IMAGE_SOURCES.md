@@ -17,18 +17,18 @@
 | 空气炸锅 5L | [(cached)]() |  |  |
 | 成猫粮 5kg | [(cached)]() |  |  |
 | 洗衣液 3kg 补充装 | [(cached)]() |  |  |
-| 东坡肉 | [(cached)]() |  |  |
-| 龙井虾仁 | [(cached)]() |  |  |
-| 西湖醋鱼 | [(cached)]() |  |  |
+| 东坡肉 | [File:Dongpo pork by c424.jpg](https://commons.wikimedia.org/wiki/File:Dongpo_pork_by_c424.jpg) | CC BY 2.0 | <a rel="nofollow" class="external text" href="https://www.flickr.com/photos/c424/">c424</a> |
+| 龙井虾仁 | [File:Longjing prawns in Hangzhou Restaurant 2015-07.JPG](https://commons.wikimedia.org/wiki/File:Longjing_prawns_in_Hangzhou_Restaurant_2015-07.JPG) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/wiki/User:%E7%8C%AB%E7%8C%AB%E7%9A%84%E6%97%A5%E8%AE%B0%E6%9C%AC" title="User:猫猫的日记本">猫猫的日记本</a> |
+| 西湖醋鱼 | [File:West Lake Fish in Vinegar Gravy.jpg](https://commons.wikimedia.org/wiki/File:West_Lake_Fish_in_Vinegar_Gravy.jpg) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/wiki/User:Zheng_Zhou" title="User:Zheng Zhou">Zheng Zhou</a> |
 | 叫花鸡 | [(cached)]() |  |  |
-| 牛油锅底 | [(cached)]() |  |  |
-| 毛肚 | [(cached)]() |  |  |
+| 牛油锅底 | [File:Hot pot with meat.jpg](https://commons.wikimedia.org/wiki/File:Hot_pot_with_meat.jpg) | CC0 | <a href="//commons.wikimedia.org/w/index.php?title=User:Hrixson&amp;action=edit&amp;redlink=1" class="new" title="User:Hrixson (page does not exist)">Hrixson</a> |
+| 毛肚 | [File:Hot pot with meat.jpg](https://commons.wikimedia.org/wiki/File:Hot_pot_with_meat.jpg) | CC0 | <a href="//commons.wikimedia.org/w/index.php?title=User:Hrixson&amp;action=edit&amp;redlink=1" class="new" title="User:Hrixson (page does not exist)">Hrixson</a> |
 | 鸭肠 | [(cached)]() |  |  |
 | 虾滑 | [(cached)]() |  |  |
-| 豚骨拉面 | [(cached)]() |  |  |
+| 豚骨拉面 | [File:Ramen Bowl.jpg](https://commons.wikimedia.org/wiki/File:Ramen_Bowl.jpg) | CC BY 4.0 | <a href="//commons.wikimedia.org/wiki/User:Shisma" title="User:Shisma">Shisma</a> |
 | 三文鱼刺身 | [(cached)]() |  |  |
-| 寿司拼盘 | [(cached)]() |  |  |
-| 虾饺皇 | [File:Dim sum at Yu Garden restaurant, Hamburg.jpg](https://commons.wikimedia.org/wiki/File:Dim_sum_at_Yu_Garden_restaurant,_Hamburg.jpg) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/wiki/User:B%C4%83ng_T%E1%BB%8Fa" title="User:Băng Tỏa">Băng Tỏa</a> |
+| 寿司拼盘 | [File:Sushi platter.jpg](https://commons.wikimedia.org/wiki/File:Sushi_platter.jpg) | CC BY-SA 2.0 | <a rel="nofollow" class="external text" href="https://www.flickr.com/photos/chidorian/">chidorian</a> from Japan |
+| 虾饺皇 | [File:Har Gow at Canal Luna restaurant, InterContinental Guangzhou Exhibition Center (20180923125523).jpg](https://commons.wikimedia.org/wiki/File:Har_Gow_at_Canal_Luna_restaurant,_InterContinental_Guangzhou_Exhibition_Center_(20180923125523).jpg) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/wiki/User:N509FZ" title="User:N509FZ">N509FZ</a> |
 | 烧鹅 | [File:"JiaoXiangMei" ShaoE(Roast goose).jpg](https://commons.wikimedia.org/wiki/File:%22JiaoXiangMei%22_ShaoE(Roast_goose).jpg) | CC0 | <a href="//commons.wikimedia.org/wiki/User:Suginami" title="User:Suginami">Suginami</a> |
 | 流沙包 | [File:Creamy custard bun.jpg](https://commons.wikimedia.org/wiki/File:Creamy_custard_bun.jpg) | Public domain | Eat me, I'm an azuki |
 | 拿铁 | [File:Caffè Latte at Sainsbury's Low Hall, Chingford, London 1.jpg](https://commons.wikimedia.org/wiki/File:Caff%C3%A8_Latte_at_Sainsbury%27s_Low_Hall,_Chingford,_London_1.jpg) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/wiki/User:Acabashi" title="User:Acabashi">Acabashi</a> |
@@ -60,7 +60,7 @@ Smith, Junius, 1780-1853</div> |
 | 例汤 | [File:Cardamom buns.jpg](https://commons.wikimedia.org/wiki/File:Cardamom_buns.jpg) | CC0 | <a href="//commons.wikimedia.org/wiki/User:W.carter" title="User:W.carter">W.carter</a> |
 | 玛格丽特披萨 | [File:Margherita Originale.JPG](https://commons.wikimedia.org/wiki/File:Margherita_Originale.JPG) | CC BY-SA 3.0 | <a href="//commons.wikimedia.org/w/index.php?title=User:Mario56&amp;action=edit&amp;redlink=1" class="new" title="User:Mario56 (page does not exist)">Mario56</a> |
 | 奶油培根意面 | [File:Espaguetis carbonara.jpg](https://commons.wikimedia.org/wiki/File:Espaguetis_carbonara.jpg) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/w/index.php?title=User:Javiersomoza&amp;action=edit&amp;redlink=1" class="new" title="User:Javiersomoza (page does not exist)">Javier Somoza</a> |
-| 牛排 | [File:Steak at hotel.jpg](https://commons.wikimedia.org/wiki/File:Steak_at_hotel.jpg) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/w/index.php?title=User:Arisepeter&amp;action=edit&amp;redlink=1" class="new" title="User:Arisepeter (page does not exist)">Arisepeter</a> |
+| 牛排 | [File:XO Steak and French Fries.jpg](https://commons.wikimedia.org/wiki/File:XO_Steak_and_French_Fries.jpg) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/w/index.php?title=User:Theipu&amp;action=edit&amp;redlink=1" class="new" title="User:Theipu (page does not exist)">Yotam Nachum</a> |
 | 冬阴功汤 | [File:Tom Yum Soup with mushroom - Siam Siam 2025-09-07.jpg](https://commons.wikimedia.org/wiki/File:Tom_Yum_Soup_with_mushroom_-_Siam_Siam_2025-09-07.jpg) | CC0 | <a href="//commons.wikimedia.org/wiki/User:Onthewings" title="User:Onthewings">Andy Li</a> |
 | 越南河粉 | [File:Món ăn Đông Hà, Tết 2022 (phở Lý Quốc sư ở công viên Cọ Dầu) (2).jpg](https://commons.wikimedia.org/wiki/File:M%C3%B3n_%C4%83n_%C4%90%C3%B4ng_H%C3%A0,_T%E1%BA%BFt_2022_(ph%E1%BB%9F_L%C3%BD_Qu%E1%BB%91c_s%C6%B0_%E1%BB%9F_c%C3%B4ng_vi%C3%AAn_C%E1%BB%8D_D%E1%BA%A7u)_(2).jpg) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/wiki/User:Ph%C6%B0%C6%A1ng_Huy" title="User:Phương Huy">Phương Huy</a> |
 | 泰式炒河粉 | [File:Pad Thai in Thai Cooking School in Sukhothai.jpg](https://commons.wikimedia.org/wiki/File:Pad_Thai_in_Thai_Cooking_School_in_Sukhothai.jpg) | CC BY-SA 4.0 | <a href="//commons.wikimedia.org/wiki/User:Elmschrat" title="User:Elmschrat">Elmschrat</a> |

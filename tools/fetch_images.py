@@ -122,6 +122,27 @@ def wiki_thumb(query: str, name: str) -> dict | None:
     return None
 
 
+def fetch_by_title(title: str) -> dict | None:
+    """按 Commons 文件名精确取图（人工挑选后的 override）。"""
+    params = {
+        "action": "query", "titles": title, "prop": "imageinfo",
+        "iiprop": "url|extmetadata", "iiurlwidth": 480, "format": "json",
+    }
+    url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)
+    with _open(url) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    for page in ((data.get("query") or {}).get("pages") or {}).values():
+        info = (page.get("imageinfo") or [{}])[0]
+        if not info.get("thumburl"):
+            continue
+        meta = info.get("extmetadata") or {}
+        return {"title": page.get("title", title), "thumb": info["thumburl"],
+                "page": info.get("descriptionurl", ""),
+                "license": (meta.get("LicenseShortName") or {}).get("value", ""),
+                "artist": (meta.get("Artist") or {}).get("value", "")}
+    return None
+
+
 def search(query: str) -> dict | None:
     params = {
         "action": "query", "generator": "search", "gsrsearch": query,
@@ -163,6 +184,9 @@ def main() -> None:
             old_src = {s["name"]: s for s in json.loads(OUT.read_text(encoding="utf-8")).get("sources", [])}
         except Exception:
             old_src = {}
+
+    ov_path = ROOT / "data" / "image_overrides.json"
+    overrides = json.loads(ov_path.read_text(encoding="utf-8")) if ov_path.exists() else {}
     tasks = []
     for kind, rows in (("items", ITEMS), ("dishes", DISHES)):
         for name, query, slug in rows:
@@ -173,6 +197,17 @@ def main() -> None:
         path = IMG / kind / f"{slug}.jpg"
         rel = f"/static/img/{kind}/{slug}.jpg"
         try:
+            rel = f"/static/img/{kind}/{slug}.jpg"
+            override = overrides.get(name) if kind == "dishes" else None
+            if override:
+                hit = fetch_by_title(override)
+                if hit and hit["thumb"]:
+                    with _open(hit["thumb"]) as resp:
+                        path.write_bytes(resp.read())
+                    print(f"OVR {name} -> {override}")
+                    return kind, name, rel, {"name": name, "file": hit["title"], "page": hit["page"],
+                                             "license": hit["license"], "artist": hit["artist"],
+                                             "local": rel}
             if path.exists() and path.stat().st_size > 2000:
                 src = old_src.get(name) or {"name": name, "file": "(cached)", "page": "",
                                             "license": "", "artist": "", "local": rel}
