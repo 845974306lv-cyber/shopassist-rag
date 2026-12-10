@@ -1,8 +1,7 @@
-# Python
+﻿# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
-
 # 运行时产物
 logs/
 data/index/
@@ -10,13 +9,14 @@ data/app.db
 data/raw/uploads/
 *.log
 .env
-
 # IDE
 .idea/
 .vscode/
-
 # 大文件（模型权重不入库）
 models/
 *.bin
 *.pt
 *.safetensors
+# 本地覆盖配置（含真实 Key，禁止提交）
+# local overrides (secrets, never commit)
+config.local.ini

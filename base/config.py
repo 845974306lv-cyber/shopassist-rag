@@ -24,7 +24,11 @@ class Config:
         parser = configparser.ConfigParser()
         if not Path(path).exists():
             raise FileNotFoundError(f"配置文件不存在: {path}")
-        parser.read(path, encoding="utf-8")
+        parser.read(path, encoding="utf-8-sig")      # 兼容记事本保存的 BOM
+        # 本地覆盖文件（不进 Git）：放真实 Key、个人端口等
+        local = Path(path).parent / "config.local.ini"
+        if local.exists():
+            parser.read(local, encoding="utf-8-sig")
         self._p = parser
 
         # ---------- Milvus ----------

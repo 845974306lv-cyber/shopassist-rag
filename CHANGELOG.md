@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.4 本地配置持久化
+- 新增 `config.local.ini` 覆盖机制（已 gitignore），Key 配置一次永久生效
+- 配置文件支持 BOM（utf-8-sig），避免记事本保存后启动报错
+- 新增 `config.local.ini.example` 模板与 README 配置说明
+
 ## v3.3 高德路线 + 坐标纠偏
 - 「路线」按钮改为直接唤起**高德地图路线规划**（URI API，无需 Key），被拦截时回退站内估算
 - 修复坐标系：OSM(WGS84) ↔ 高德(GCJ-02) 双向转换，标记与道路对齐、区域搜索反算正确

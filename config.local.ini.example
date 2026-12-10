@@ -1,0 +1,4 @@
+# 复制本文件为 config.local.ini，填入真实 Key
+# config.local.ini 已被 .gitignore 忽略，不会提交到 GitHub
+[llm]
+api_key = sk-在这里填你的真实Key

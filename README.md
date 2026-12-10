@@ -28,6 +28,31 @@ python app.py                                  # 打开 http://127.0.0.1:8001
 > 需先在 `config.ini` 的 `[llm] api_key` 填入模型 Key（DeepSeek / 通义均可），
 > 否则只能走闲聊与订单路由，政策问答会提示“生成失败”。
 
+### 配置 API Key（一次配置，永久生效）
+
+三种方式，按推荐顺序：
+
+| 方式 | 是否持久 | 是否安全 |
+|---|---|---|
+| **`config.local.ini`（推荐）** | ✅ 重启电脑也在 | ✅ 已在 `.gitignore`，不会提交 |
+| `config.ini` | ✅ | ⚠️ 会被 Git 跟踪，别提交真实 Key |
+| 环境变量 `$env:LLM_API_KEY` | ❌ 关窗口/重启就没了 | ✅ |
+
+推荐做法：
+
+```powershell
+# 1. 复制模板（已提供）
+Copy-Item config.local.ini.example config.local.ini
+
+# 2. 编辑 config.local.ini，把 api_key 换成真实 Key
+#    [llm]
+#    api_key = sk-xxxxxxxx
+
+# 3. 重启服务即可；以后开机直接 python app.py，不用再配
+```
+
+验证：管理页「系统健康」里“大模型”变成 ✅，或问一句“退款多久到账”能正常回答。
+
 ### 为什么值得看
 
 - **不是 demo 聊天框**：订单、工单状态机、退款流水、物流轨迹、权限、监控都串起来了；
