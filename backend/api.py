@@ -483,9 +483,11 @@ def add_footprint(body: FootprintIn, user: User = Depends(get_current_user),
 
 
 @router.get("/footprints")
-def get_footprints(limit: int = 20, user: User = Depends(get_current_user),
+def get_footprints(limit: int = 20, kind: str = "restaurant",
+                   user: User = Depends(get_current_user),
                    db: Session = Depends(get_db)):
-    return services.list_footprints(db, user.id, max(1, min(limit, 50)))
+    """浏览足迹：默认只看店铺（kind=restaurant），传 kind=question 看提问记录。"""
+    return services.list_footprints(db, user.id, max(1, min(limit, 50)), kind or None)
 
 
 @router.delete("/footprints")

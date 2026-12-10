@@ -17,9 +17,14 @@ def test_add_list_clear_footprints(client, user_token):
     client.post("/api/footprints", json={"kind": "question", "ref": "", "title": "退款多久到账"},
                 headers=auth(user_token))
 
+    # 默认只看店铺足迹，提问不进足迹
     rows = client.get("/api/footprints", headers=auth(user_token)).json()
-    assert len(rows) == 2
-    assert rows[0]["title"] == "退款多久到账"      # 最新的在前
+    assert len(rows) == 1
+    assert rows[0]["title"] == "楼外楼·孤山店"
+
+    # 显式查提问记录才返回
+    qs = client.get("/api/footprints?kind=question", headers=auth(user_token)).json()
+    assert len(qs) == 1 and qs[0]["kind"] == "question"
 
     r = client.delete("/api/footprints", headers=auth(user_token))
     assert r.json()["deleted"] == 2

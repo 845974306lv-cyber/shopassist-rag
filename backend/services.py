@@ -687,10 +687,13 @@ def add_footprint(db: Session, user_id: int, kind: str, ref: str, title: str) ->
     return {"id": fp.id, "kind": kind, "ref": ref, "title": title}
 
 
-def list_footprints(db: Session, user_id: int, limit: int = 20) -> list[dict]:
+def list_footprints(db: Session, user_id: int, limit: int = 20,
+                    kind: str | None = "restaurant") -> list[dict]:
+    stmt = select(Footprint).where(Footprint.user_id == user_id)
+    if kind:
+        stmt = stmt.where(Footprint.kind == kind)
     rows = list(db.scalars(
-        select(Footprint).where(Footprint.user_id == user_id)
-        .order_by(Footprint.created_at.desc(), Footprint.id.desc()).limit(limit)
+        stmt.order_by(Footprint.created_at.desc(), Footprint.id.desc()).limit(limit)
     ))
     return [{"id": f.id, "kind": f.kind, "ref": f.ref, "title": f.title,
              "created_at": f.created_at.strftime("%m-%d %H:%M")} for f in rows]
@@ -711,7 +714,10 @@ def profile_stats(db: Session, user_id: int) -> dict:
             Ticket.status.in_(["待审核", "处理中", "待寄回", "退款中"]),
         )
     ) or 0
-    footprints = db.scalar(select(func.count(Footprint.id)).where(Footprint.user_id == user_id)) or 0
+    footprints = db.scalar(
+        select(func.count(Footprint.id)).where(Footprint.user_id == user_id,
+                                               Footprint.kind == "restaurant")
+    ) or 0
     return {"orders": orders, "tickets": tickets, "active_tickets": active,
             "footprints": footprints}
 

@@ -73,6 +73,9 @@
       <div class="section-title">热门问题 <small>点击直接问 AI</small></div>
       <div class="chip-row" id="hotQuestions"></div>
 
+      <div class="section-title">为你推荐 <small>基于口味与停车</small></div>
+      <div class="rec-row" id="homeRecommend"></div>
+
       <div class="section-title">评价洞察 <small id="insightMeta">来自 14 万条餐饮评论</small></div>
       <div class="insight-box" id="insightBox"></div>
     </section>
@@ -139,40 +142,39 @@
       <div class="profile-hero">
         <div class="avatar" id="profileAvatar">美</div>
         <div style="flex:1">
-          <div style="font-size:17px;font-weight:700" id="profileName">--</div>
-          <div style="font-size:12px;opacity:.9" id="profileMeta">--</div>
+          <div style="font-size:18px;font-weight:700" id="profileName">--</div>
+          <div style="font-size:12px;opacity:.9;margin-top:2px" id="profileMeta">--</div>
         </div>
-        <div style="font-size:11px;opacity:.85;text-align:right">
-          <div>今日已逛</div>
-          <div id="profileToday" style="font-size:16px;font-weight:700">0</div>
+        <div style="text-align:right">
+          <div class="vip-badge">黑卡会员</div>
+          <div style="font-size:11px;opacity:.9;margin-top:6px">今日浏览 <b id="profileToday">0</b> 家</div>
         </div>
       </div>
 
-      <div class="stat-row" id="profileStats">
-        <div class="stat-cell"><div class="n">-</div><div class="t">订单</div></div>
-        <div class="stat-cell"><div class="n">-</div><div class="t">工单</div></div>
-        <div class="stat-cell"><div class="n">-</div><div class="t">处理中</div></div>
-        <div class="stat-cell"><div class="n">-</div><div class="t">足迹</div></div>
-      </div>
+      <div class="stat-row" id="profileStats"></div>
 
       <div class="section-title">我的收藏 <small id="favCount"></small></div>
-      <div class="menu-list" id="favorites">
-        <div class="empty" style="padding:20px 0">还没有收藏，去「发现」点收藏</div>
+      <div class="fav-scroll" id="favorites">
+        <div class="empty" style="padding:16px 0;width:100%">还没有收藏，去「发现」点收藏</div>
       </div>
 
-      <div class="section-title">最近足迹 <small id="clearFp" style="cursor:pointer;color:var(--blue)">清空</small></div>
-      <div class="menu-list" id="footprints">
+      <div class="section-title">浏览足迹 <small>只看你点开过的店铺</small>
+        <span id="clearFp" style="float:right;font-size:12px;color:var(--blue);cursor:pointer">清空</span>
+      </div>
+      <div class="fp-timeline" id="footprints">
         <div class="empty" style="padding:20px 0">还没有足迹，去「发现」逛逛</div>
       </div>
 
-      <div class="menu-list" style="margin-top:12px">
-        <div class="menu-item" onclick="switchTab('tickets')"><span>我的售后工单</span><span class="arrow">›</span></div>
-        <div class="menu-item" onclick="switchTab('admin')" id="menuAdmin"><span>管理后台</span><span class="arrow">›</span></div>
-        <div class="menu-item" onclick="switchTab('chat')"><span>AI 客服</span><span class="arrow">›</span></div>
-        <div class="menu-item" onclick="logout()"><span>退出登录</span><span class="arrow">›</span></div>
+      <div class="section-title">更多服务</div>
+      <div class="service-grid">
+        <div class="service-item" onclick="switchTab('orders')"><div class="ico">单</div><div>我的订单</div></div>
+        <div class="service-item" onclick="switchTab('tickets')"><div class="ico">售</div><div>售后工单</div></div>
+        <div class="service-item" onclick="switchTab('chat')"><div class="ico">AI</div><div>AI 客服</div></div>
+        <div class="service-item" onclick="switchTab('admin')" id="menuAdmin"><div class="ico">管</div><div>管理后台</div></div>
+        <div class="service-item" onclick="logout()"><div class="ico">退</div><div>退出登录</div></div>
       </div>
-      <div style="text-align:center;color:#9ca3af;font-size:11px;margin-top:24px">
-        ShopAssist v2.9 · 本地生活助手
+      <div style="text-align:center;color:#9ca3af;font-size:11px;margin-top:20px">
+        ShopAssist v3.9 · 本地生活助手
       </div>
     </section>
 
@@ -202,6 +204,8 @@
           <span class="chip" data-q="退款多久到账">退款多久到账</span>
           <span class="chip" data-q="退货运费谁承担">退货运费谁承担</span>
           <span class="chip" data-q="七天无理由怎么算">七天无理由怎么算</span>
+          <span class="chip" data-q="推荐一家停车方便、口味好的餐厅">推荐餐厅</span>
+          <span class="chip" data-q="这家店怎么样">这家店怎么样</span>
           <span class="chip" data-q="发票怎么开">发票怎么开</span>
         </div>
         <div class="chat-input">

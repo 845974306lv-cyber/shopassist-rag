@@ -176,6 +176,7 @@ async function loadHome() {
       <span class="chip" onclick="askQuick('${esc(q.question)}')">${esc(q.question)}</span>`).join("");
 
     loadInsights();
+    loadHomeRecommend();
 
     const pending = data.stats.tickets_pending || 0;
     $("#todoTitle").textContent = pending ? `${pending} 个售后处理中` : "暂无待处理售后";
@@ -183,6 +184,21 @@ async function loadHome() {
     $("#todoCount").textContent = pending ? `${pending} 单` : "";
   } catch (e) {
     toast("首页加载失败：" + e.message);
+  }
+}
+
+async function loadHomeRecommend() {
+  try {
+    const d = await api("/api/recommend?prefer=" + encodeURIComponent("停车方便,口感") + "&top=3");
+    $("#homeRecommend").innerHTML = (d.items || []).map(r => `
+      <div class="rec-card" onclick="openRestaurant('${r.id}')">
+        <div class="rec-name">${esc(r.name)}</div>
+        <div class="rec-meta">${esc(r.cuisine)} · 人均 ¥${r.avg_price}</div>
+        <div class="rec-score">${r.rating.toFixed(1)} 分</div>
+      </div>`).join("");
+  } catch (e) {
+    const el = $("#homeRecommend");
+    if (el) el.innerHTML = "";
   }
 }
 
@@ -475,9 +491,10 @@ async function sendChat() {
   $("#sendBtn").disabled = true;
 
   addMsg(q, "user");
-  const bubble = addMsg("", "bot");
+  const bubble = addMsg("正在检索…", "bot");
+  bubble.classList.add("typing");
   let text = "";
-  recordFootprint("question", "", q);
+  let routeBadge = null;
 
   try {
     const resp = await fetch("/api/chat", {
@@ -509,8 +526,21 @@ async function sendChat() {
         let ev;
         try { ev = JSON.parse(raw); } catch (e) { continue; }
         if (ev.type === "token") {
+          if (bubble.classList.contains("typing")) {
+            bubble.classList.remove("typing");
+            text = "";
+          }
           text += ev.content;
           bubble.textContent = text;
+          if (routeBadge) bubble.appendChild(routeBadge);
+        } else if (ev.type === "meta" && ev.route) {
+          const label = { policy: "政策问答", life: "生活推荐", order: "订单查询", greeting: "闲聊" }[ev.route] || "";
+          if (label && !routeBadge) {
+            routeBadge = document.createElement("span");
+            routeBadge.className = "route-badge";
+            routeBadge.textContent = label;
+            bubble.appendChild(routeBadge);
+          }
         } else if (ev.type === "sources" && ev.sources && ev.sources.length) {
           const box = document.createElement("div");
           box.className = "sources";
@@ -1112,25 +1142,29 @@ async function loadProfile() {
     $("#profileAvatar").textContent = p.user.name.slice(0, 1);
 
     const s = p.stats;
+    const favItems = favs.items || [];
     $("#profileStats").innerHTML = [
-      ["订单", s.orders], ["工单", s.tickets], ["处理中", s.active_tickets], ["足迹", s.footprints],
+      ["订单", s.orders], ["工单", s.tickets], ["收藏", favItems.length], ["足迹", s.footprints],
     ].map(([t, n]) => `<div class="stat-cell"><div class="n">${n}</div><div class="t">${t}</div></div>`).join("");
 
     const today = new Date().toISOString().slice(5, 10);
     $("#profileToday").textContent = fps.filter(f => f.created_at.startsWith(today)).length;
 
-    const favItems = favs.items || [];
     $("#favCount").textContent = favItems.length ? `${favItems.length} 家` : "";
     $("#favorites").innerHTML = favItems.length ? favItems.map(f => `
-      <div class="fav-item" onclick="openRestaurant('${esc(f.ref)}')">
-        <span>${esc(f.title)}</span>
-        <span style="color:#9ca3af;font-size:11px">${esc(f.created_at)}</span>
-      </div>`).join("") : `<div class="empty" style="padding:20px 0">还没有收藏，去「发现」点收藏</div>`;
+      <div class="fav-card" onclick="openRestaurant('${esc(f.ref)}')">
+        <div class="fav-name">${esc(f.title)}</div>
+        <div class="fav-time">${esc(f.created_at)} 收藏</div>
+      </div>`).join("") : `<div class="empty" style="padding:16px 0;width:100%">还没有收藏，去「发现」点收藏</div>`;
 
     $("#footprints").innerHTML = fps.length ? fps.map(f => `
-      <div class="fp-item" ${f.kind === "restaurant" && f.ref ? `onclick="openRestaurant('${esc(f.ref)}')" style="cursor:pointer"` : ""}>
-        <span><span class="fp-kind">${f.kind === "restaurant" ? "餐厅" : "提问"}</span>${esc(f.title)}</span>
-        <span style="color:#9ca3af;font-size:11px">${esc(f.created_at)}</span>
+      <div class="fp-row" ${f.ref ? `onclick="openRestaurant('${esc(f.ref)}')"` : ""}>
+        <div class="fp-icon">店</div>
+        <div class="fp-main">
+          <div class="fp-title">${esc(f.title)}</div>
+          <div class="fp-sub">${esc(f.created_at)} 浏览</div>
+        </div>
+        <span class="arrow">›</span>
       </div>`).join("") : `<div class="empty" style="padding:20px 0">还没有足迹，去「发现」逛逛</div>`;
   } catch (e) {
     toast("个人资料加载失败：" + e.message);
