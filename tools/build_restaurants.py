@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "restaurants.json"
 POIS = ROOT / "data" / "osm_pois.json"
+AMAP = ROOT / "data" / "amap_pois.json"
 GEO = ROOT / "data" / "geocoded.json"
 INSIGHTS = ROOT / "data" / "review_insights.json"
 CORPUS = Path(r"C:\Users\86132\Documents\deepseek-harness\default-workspace\ai_challenger_asap_140k\data\test.csv")
@@ -126,6 +127,13 @@ def build_parking(lat: float, lng: float, idx: int) -> list[dict]:
 
 
 def collect_pois() -> list[dict]:
+    """优先用高德 POI（真实店名/评分/人均），没有就退回 OSM。"""
+    if AMAP.exists():
+        amap = json.loads(AMAP.read_text(encoding="utf-8")).get("items", [])
+        if len(amap) >= 10:
+            print(f"数据源：高德 POI（{len(amap)} 家）")
+            return amap
+    print("数据源：OSM（未找到 amap_pois.json，运行 tools/fetch_amap_pois.py 可换成高德）")
     items = []
     if POIS.exists():
         items.extend(json.loads(POIS.read_text(encoding="utf-8")).get("items", []))
@@ -157,16 +165,21 @@ def main() -> None:
     restaurants = []
     for i, poi in enumerate(pois, start=1):
         cuisine = guess_cuisine(poi["name"], poi.get("cuisine", "综合"))
+        if cuisine == "综合" and poi.get("cuisine") in CUISINE_PRICE:
+            cuisine = poi["cuisine"]            # 高德关键词本身就是菜系
         if cuisine == "综合":
             cuisine = FALLBACK_CUISINES[(i - 1) % len(FALLBACK_CUISINES)]
-        price = int(CUISINE_PRICE.get(cuisine, 80) * random.uniform(0.8, 1.25))
+        price = int(poi.get("cost") or (CUISINE_PRICE.get(cuisine, 80) * random.uniform(0.8, 1.25)))
 
         aspects = {}
         for aspect, rate in base.items():
             jitter = random.uniform(-0.14, 0.14)
             aspects[aspect] = round(min(0.97, max(0.05, rate + jitter)), 3)
         avg_pos = sum(aspects.values()) / max(len(aspects), 1)
-        rating = round(min(4.9, max(3.4, 3.2 + avg_pos * 2.2 + random.uniform(-0.3, 0.3))), 1)
+        if poi.get("rating"):                       # 高德真实评分
+            rating = round(min(5.0, max(3.0, float(poi["rating"]))), 1)
+        else:
+            rating = round(min(4.9, max(3.4, 3.2 + avg_pos * 2.2 + random.uniform(-0.3, 0.3))), 1)
 
         dishes = [{"name": n, "price": p} for n, p in DISHES.get(cuisine, DISHES["综合"])]
         restaurants.append({
@@ -180,6 +193,7 @@ def main() -> None:
             "lat": round(poi["lat"], 6),
             "lng": round(poi["lng"], 6),
             "tags": [cuisine, random.choice(["地铁旁", "老字号", "网红", "排队", "适合聚餐", "环境好"])],
+            "source": poi.get("source", "osm"),
             "aspect_rates": aspects,
             "parking": build_parking(poi["lat"], poi["lng"], i),
             "dishes": dishes,

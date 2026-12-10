@@ -66,6 +66,9 @@ class Config:
         self.AUTO_ENABLED = self._getbool("automation", "enabled", True)
         self.AUTO_MAX_AMOUNT = self._getfloat("automation", "max_amount", 200.0)
 
+        # ---------- 高德 POI（可选） ----------
+        self.AMAP_KEY = os.getenv("AMAP_KEY") or self._get("amap", "key", "")
+
         # ---------- LLM ----------
         self.LLM_BASE_URL = self._get("llm", "base_url")
         # 环境变量优先，避免把密钥提交到仓库

@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.6 接入高德 POI（真实店铺）
+- 新增 `tools/fetch_amap_pois.py`：按 11 类关键词抓高德真实 POI（店名/地址/坐标/评分/人均）
+- `tools/build_restaurants.py` 优先使用 `data/amap_pois.json`，无 Key 时自动退回 OSM
+- 配置新增 `[amap] key`（可写在 config.local.ini，不提交）
+- 餐厅数据新增 `source` 字段（amap/osm），README 补充申请与切换步骤
+
 ## v3.5 客服支持生活服务意图
 - 新增 `qa/life.py`：识别餐厅/停车/推荐类问题，改用餐厅数据回答（不再套用售后政策提示词）
 - 支持按店名匹配；「这家店」自动关联刚看过的店铺（`restaurant_id` 随对话带上）
