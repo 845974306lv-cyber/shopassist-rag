@@ -273,8 +273,9 @@ function renderOrders() {
         </div>
       </div>
       ${o.logistics_no ? `<div class="order-meta" style="margin-top:8px">
-          <span>${esc(o.carrier)} ${esc(o.logistics_no)}</span>
-          <span>已发货</span></div>` : ""}
+          <span>${esc(o.carrier)} · ${esc(o.logistics_no)}</span>
+          <span style="color:var(--green)">${o.latest_event ? esc(o.latest_event.status) : "已发货"}</span></div>
+        ${o.latest_event ? `<div class="rest-why" style="margin-top:4px">${esc(o.latest_event.desc)}</div>` : ""}` : ""}
       <div class="order-actions">
         ${o.logistics_no ? `<button class="btn small" onclick="openTracking('${o.order_no}')">查看物流</button>` : ""}
         ${o.status !== "已退款" ? `<button class="btn small" onclick="openTicketModal('${o.order_no}')">申请售后</button>` : ""}

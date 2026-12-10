@@ -101,7 +101,11 @@ def list_refunds(db: Session, limit: int = 50) -> list[dict]:
     } for r in rows]
 
 
-def _order_dict(o: Order) -> dict:    return {
+def _order_dict(o: Order) -> dict:
+    from backend.integrations.logistics import latest_event
+
+    latest = latest_event(o) if o.logistics_no else None
+    return {
         "order_no": o.order_no,
         "shop_name": o.shop_name,
         "item_name": o.item_name,
@@ -111,6 +115,7 @@ def _order_dict(o: Order) -> dict:    return {
         "status": o.status,
         "carrier": o.carrier,
         "logistics_no": o.logistics_no,
+        "latest_event": latest,
         "created_at": o.created_at.strftime("%Y-%m-%d %H:%M"),
         "shipped_at": o.shipped_at.strftime("%Y-%m-%d %H:%M") if o.shipped_at else None,
         "delivered_at": o.delivered_at.strftime("%Y-%m-%d %H:%M") if o.delivered_at else None,

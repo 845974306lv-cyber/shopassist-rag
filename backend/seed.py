@@ -23,7 +23,7 @@ from backend.models import (
 conf = Config()
 random.seed(7)
 
-SHOP_NAMES = ["优鲜生活旗舰店", "数码优选官方店", "轻居家具体验店", "美妆小铺", "运动装备专营店"]
+SHOP_NAMES = ["京东自营旗舰店", "顺丰优选官方店", "天猫超市", "小米官方旗舰店", "网易严选"]
 ITEMS = [
     ("无线蓝牙耳机 Pro 降噪版", "白色 / 标准版", 399.00),
     ("跑步鞋 缓震透气", "42 码 / 黑", 459.00),
@@ -31,6 +31,12 @@ ITEMS = [
     ("纯棉四件套 1.8m 床", "雾霾蓝", 269.00),
     ("氨基酸洁面乳 120g", "敏感肌适用", 89.00),
     ("云南高山蓝莓 125g*4 盒", "新鲜直发", 59.90),
+    ("机械键盘 87 键", "茶轴 / 白光", 499.00),
+    ("小米保温杯 500ml", "钛金属色", 129.00),
+    ("蓝牙音箱 便携款", "深空灰", 299.00),
+    ("空气炸锅 5L", "米白 / 不粘内胆", 399.00),
+    ("成猫粮 5kg", "鸡肉味", 189.00),
+    ("洗衣液 3kg 补充装", "薰衣草香", 69.90),
 ]
 
 
@@ -68,25 +74,48 @@ def seed() -> None:
         # ---------- 订单 ----------
         if not db.scalar(select(Order)):
             now = datetime.now()
-            # i 越大越新：最新的订单是「待发货」，保证用户有可操作的订单
-            statuses = [
-                ("已退款", now - timedelta(days=27), now - timedelta(days=24)),
-                ("已完成", now - timedelta(days=20), now - timedelta(days=17)),
-                ("已签收", now - timedelta(days=9), now - timedelta(days=6)),
-                ("已签收", now - timedelta(days=5), now - timedelta(days=2)),
-                ("已发货", now - timedelta(days=2), None),
-                ("待发货", None, None),
+            # 40 条订单：状态/时间/承运商/运单号按真实规则生成，前 5 条固定用于演示
+            plan = (
+                ["已发货", "已发货", "已签收", "已签收", "已完成"]
+                + ["待发货"] * 6 + ["已发货"] * 6 + ["已签收"] * 8
+                + ["已完成"] * 9 + ["已退款"] * 6
+            )
+            random.shuffle(plan)
+            plan[0], plan[1], plan[2], plan[3], plan[4] = (
+                "已发货", "已发货", "已签收", "已签收", "已完成")
+
+            carriers = [
+                ("顺丰速运", "SF", 12),
+                ("京东物流", "JD", 12),
+                ("中通快递", "ZT", 12),
+                ("圆通速递", "YT", 13),
             ]
-            for i, (status, shipped, delivered) in enumerate(statuses, start=1):
-                name, spec, price = ITEMS[i - 1]
+
+            for i, status in enumerate(plan, start=1):
+                name, spec, price = ITEMS[(i - 1) % len(ITEMS)]
+                qty = 1 if price >= 200 else random.choice([1, 1, 2])
+                created = now - timedelta(days=i * 1.6, hours=random.randint(0, 20))
+                carrier, waybill = "", ""
+                shipped = delivered = None
+
+                if status != "待发货":
+                    carrier, prefix, digits = random.choice(carriers)
+                    waybill = prefix + "".join(random.choices("0123456789", k=digits))
+                    shipped = min(created + timedelta(days=1, hours=random.randint(1, 8)),
+                                  now - timedelta(hours=3))
+                if status in ("已签收", "已完成", "已退款"):
+                    delivered = min(shipped + timedelta(days=random.randint(1, 3),
+                                                        hours=random.randint(0, 12)),
+                                    now - timedelta(hours=1))
+
                 db.add(Order(
-                    order_no=_order_no(i), user_id=user.id,
-                    shop_name=random.choice(SHOP_NAMES), item_name=name,
-                    spec=spec, quantity=1, amount=price, status=status,
-                    carrier="顺丰" if shipped else "",
-                    logistics_no=f"SF{random.randint(10**11, 10**12 - 1)}" if shipped else "",
-                    created_at=now - timedelta(days=30 - i * 3),
-                    shipped_at=shipped, delivered_at=delivered,
+                    order_no=f"JD{datetime.now():%Y%m%d}{i:04d}",
+                    user_id=user.id,
+                    shop_name=random.choice(SHOP_NAMES),
+                    item_name=name, spec=spec, quantity=qty,
+                    amount=round(price * qty, 2), status=status,
+                    carrier=carrier, logistics_no=waybill,
+                    created_at=created, shipped_at=shipped, delivered_at=delivered,
                 ))
             db.flush()
 

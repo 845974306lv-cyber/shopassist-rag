@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import hashlib
+import random
 from datetime import datetime, timedelta
 from typing import Protocol
 
@@ -29,29 +30,42 @@ class LogisticsProvider(Protocol):
 
 
 class MockProvider:
-    """本地模拟物流：确定性生成，方便演示和测试。"""
+    """本地模拟物流：按承运商生成京东/顺丰风格的轨迹（确定性）。"""
 
     name = "mock"
 
+    CITIES = ["杭州西湖营业部", "杭州转运中心", "上海分拨中心", "南京中转场", "绍兴集散中心"]
+
     def track(self, order) -> list[dict]:
-        base = order.shipped_at or order.created_at or datetime.now()
-        seed = int(hashlib.md5(order.order_no.encode()).hexdigest(), 16) % 100
-        steps = [
-            ("已揽收", f"{order.carrier or '快递'}已揽收，包裹正在前往分拣中心"),
-            ("运输中", "包裹已到达【杭州转运中心】"),
-            ("运输中", "包裹已从【杭州转运中心】发出"),
-            ("派送中", "快递员正在派送，请保持电话畅通"),
-            ("已签收", "包裹已签收，感谢使用"),
+        carrier = order.carrier or "快递"
+        shipped = order.shipped_at or order.created_at or datetime.now()
+        delivered = order.delivered_at
+        rnd = random.Random(int(hashlib.md5(order.order_no.encode()).hexdigest(), 16) % 10**8)
+
+        c1 = rnd.choice(self.CITIES)
+        c2 = rnd.choice([c for c in self.CITIES if c != c1])
+
+        events = [
+            (shipped, "已揽收", f"{carrier} 已收取快件，快件已发出，正发往【{c1}】"),
+            (shipped + timedelta(hours=rnd.randint(4, 9)), "运输中", f"快件已到达【{c1}】，正在分拣"),
+            (shipped + timedelta(hours=rnd.randint(12, 20)), "运输中", f"快件已从【{c1}】发出，正发往【{c2}】"),
         ]
-        events = []
-        for i, (status, desc) in enumerate(steps):
-            t = base + timedelta(hours=6 * i + seed % 5)
-            events.append({
-                "time": t.strftime("%Y-%m-%d %H:%M"),
-                "status": status,
-                "desc": desc,
-            })
-        return events
+        if delivered:
+            events.append((delivered - timedelta(hours=rnd.randint(2, 6)), "派送中",
+                           f"{carrier} 快递员正在派送，请保持电话畅通"))
+            events.append((delivered, "已签收", f"快件已签收，签收人：本人，感谢使用{carrier}"))
+        else:
+            latest = min(datetime.now(), shipped + timedelta(hours=rnd.randint(22, 30)))
+            events.append((latest, "运输中", f"快件正在发往【{c2}】，请耐心等待"))
+
+        events.sort(key=lambda x: x[0], reverse=True)
+        return [{"time": t.strftime("%Y-%m-%d %H:%M"), "status": s, "desc": d}
+                for t, s, d in events]
+
+
+def latest_event(order) -> dict | None:
+    events = MockProvider().track(order)
+    return events[0] if events else None
 
 
 class Kuaidi100Provider:
