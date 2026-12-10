@@ -1051,6 +1051,7 @@ function renderMap(list) {
 
   if (pts.length) {
     m.fitBounds(L.latLngBounds(pts).pad(0.2), { animate: false });
+    if (m.getZoom() < 12) m.setZoom(12);   // 店铺多时别缩到全省
   }
   setTimeout(() => m.invalidateSize(), 150);
 }
