@@ -61,6 +61,8 @@ def recommend_score(r: dict, prefers: Iterable[str]) -> float:
 
 
 def _summary(r: dict, prefers: Iterable[str]) -> dict:
+    from backend.images import dish_image
+
     best = _parking_best(r)
     reasons = []
     for p in prefers:
@@ -70,11 +72,14 @@ def _summary(r: dict, prefers: Iterable[str]) -> dict:
         reasons.append(f"最近停车场 {best['distance_m']}m")
     if not reasons:
         reasons.append(f"评分 {r['rating']}")
+    dishes = r.get("dishes") or []
+    cover = dish_image(dishes[0]["name"]) if dishes else None
     return {
         "id": r["id"], "name": r["name"], "cuisine": r["cuisine"],
         "avg_price": r["avg_price"], "rating": r["rating"],
         "review_count": r["review_count"], "tags": r["tags"],
         "address": r["address"], "lat": r["lat"], "lng": r["lng"],
+        "cover": cover,
         "parking": best,
         "reasons": reasons,
     }

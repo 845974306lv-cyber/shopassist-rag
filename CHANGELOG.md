@@ -1,5 +1,10 @@
 # Changelog
 
+## v4.1 餐厅封面图
+- 餐厅列表改为「左图右文」卡片：封面取该店招牌菜图（88×88）
+- 首页「为你推荐」卡片加 56×56 缩略图
+- 接口 `_summary` 新增 `cover` 字段
+
 ## v4.0 真实图片（商品图 + 菜品图）
 - 新增 `tools/fetch_images.py`：从 Wikimedia Commons 抓取 12 张商品图 + 48 张菜品图，本地化到 `static/img/`
 - 菜品图来自 Commons/维基百科，许可与作者记录在 `docs/IMAGE_SOURCES.md`

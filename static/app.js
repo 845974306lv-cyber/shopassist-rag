@@ -194,9 +194,12 @@ async function loadHomeRecommend() {
     const d = await api("/api/recommend?prefer=" + encodeURIComponent("停车方便,口感") + "&top=3");
     host.innerHTML = (d.items || []).map(r => `
       <div class="rec-card" onclick="openRestaurant('${r.id}')">
-        <div class="rec-name">${esc(r.name)}</div>
-        <div class="rec-meta">${esc(r.cuisine)} · 人均 ¥${r.avg_price}</div>
-        <div class="rec-score">${r.rating.toFixed(1)} 分</div>
+        <div class="rec-cover">${r.cover ? `<img src="${r.cover}" alt="" loading="lazy" />` : "店"}</div>
+        <div class="rec-body">
+          <div class="rec-name">${esc(r.name)}</div>
+          <div class="rec-meta">${esc(r.cuisine)} · 人均 ¥${r.avg_price}</div>
+          <div class="rec-score">${r.rating.toFixed(1)} 分</div>
+        </div>
       </div>`).join("");
   } catch (e) {
     host.innerHTML = "";
@@ -821,17 +824,20 @@ async function loadDiscover() {
 function renderList(list, nearby) {
   $("#restaurantList").innerHTML = list.length ? list.map(r => `
       <div class="rest-card" onclick="openRestaurant('${r.id}')">
-        <div class="rest-top">
-          <div>
-            <div class="rest-name">${esc(r.name)}</div>
-            <div class="rest-sub">${esc(r.cuisine)} · 人均 ¥${r.avg_price} · ${r.review_count} 条评价</div>
+        <div class="rest-cover">${r.cover ? `<img src="${r.cover}" alt="" loading="lazy" />` : "店"}</div>
+        <div class="rest-body">
+          <div class="rest-top">
+            <div>
+              <div class="rest-name">${esc(r.name)}</div>
+              <div class="rest-sub">${esc(r.cuisine)} · 人均 ¥${r.avg_price} · ${r.review_count} 条评价</div>
+            </div>
+            <div class="rest-score">${r.rating.toFixed(1)} 分</div>
           </div>
-          <div class="rest-score">${r.rating.toFixed(1)} 分</div>
+          <div class="rest-tags">${(r.tags || []).map(t => `<span class="tag-mini">${esc(t)}</span>`).join("")}</div>
+          ${r.parking ? `<div class="rest-park">步行 ${r.parking.walk_min} 分钟可达「${esc(r.parking.name)}」${r.parking.free ? " · 免费" : ""}</div>` : ""}
+          ${nearby && r.distance_from_point_m != null ? `<div class="rest-why">距点击点 ${r.distance_from_point_m}m</div>` : ""}
+          <div class="rest-why">${(r.reasons || []).map(esc).join(" · ")}</div>
         </div>
-        <div class="rest-tags">${(r.tags || []).map(t => `<span class="tag-mini">${esc(t)}</span>`).join("")}</div>
-        ${r.parking ? `<div class="rest-park">步行 ${r.parking.walk_min} 分钟可达「${esc(r.parking.name)}」${r.parking.free ? " · 免费" : ""}</div>` : ""}
-        ${nearby && r.distance_from_point_m != null ? `<div class="rest-why">距点击点 ${r.distance_from_point_m}m</div>` : ""}
-        <div class="rest-why">${(r.reasons || []).map(esc).join(" · ")}</div>
       </div>`).join("") : `<div class="empty">没有符合条件的餐厅</div>`;
 }
 
