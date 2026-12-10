@@ -1,0 +1,548 @@
+{
+  "items": {
+    "无线蓝牙耳机 Pro 降噪版": "/static/img/items/earbuds.jpg",
+    "跑步鞋 缓震透气": "/static/img/items/running-shoes.jpg",
+    "人体工学椅 护腰款": "/static/img/items/office-chair.jpg",
+    "纯棉四件套 1.8m 床": "/static/img/items/bedding.jpg",
+    "氨基酸洁面乳 120g": "/static/img/items/cleanser.jpg",
+    "云南高山蓝莓 125g*4 盒": "/static/img/items/blueberries.jpg",
+    "机械键盘 87 键": "/static/img/items/keyboard.jpg",
+    "小米保温杯 500ml": "/static/img/items/thermos.jpg",
+    "蓝牙音箱 便携款": "/static/img/items/speaker.jpg",
+    "空气炸锅 5L": "/static/img/items/air-fryer.jpg",
+    "成猫粮 5kg": "/static/img/items/cat-food.jpg",
+    "洗衣液 3kg 补充装": "/static/img/items/detergent.jpg"
+  },
+  "dishes": {
+    "东坡肉": "/static/img/dishes/dongpo-pork.jpg",
+    "龙井虾仁": "/static/img/dishes/longjing-shrimp.jpg",
+    "西湖醋鱼": "/static/img/dishes/west-lake-fish.jpg",
+    "叫花鸡": "/static/img/dishes/beggars-chicken.jpg",
+    "牛油锅底": "/static/img/dishes/hotpot.jpg",
+    "毛肚": "/static/img/dishes/tripe.jpg",
+    "鸭肠": "/static/img/dishes/duck-intestine.jpg",
+    "虾滑": "/static/img/dishes/shrimp-paste.jpg",
+    "豚骨拉面": "/static/img/dishes/ramen.jpg",
+    "三文鱼刺身": "/static/img/dishes/sashimi.jpg",
+    "寿司拼盘": "/static/img/dishes/sushi.jpg",
+    "虾饺皇": "/static/img/dishes/hargow.jpg",
+    "烧鹅": "/static/img/dishes/roast-goose.jpg",
+    "流沙包": "/static/img/dishes/custard-bun.jpg",
+    "拿铁": "/static/img/dishes/latte.jpg",
+    "美式": "/static/img/dishes/americano.jpg",
+    "可颂": "/static/img/dishes/croissant.jpg",
+    "幽兰拿铁": "/static/img/dishes/milk-tea.jpg",
+    "芝士葡萄": "/static/img/dishes/grape-tea.jpg",
+    "多肉葡萄": "/static/img/dishes/grape-drink.jpg",
+    "虾爆鳝面": "/static/img/dishes/eel-noodles.jpg",
+    "片儿川": "/static/img/dishes/noodles.jpg",
+    "腰花面": "/static/img/dishes/pork-noodles.jpg",
+    "大盘鸡": "/static/img/dishes/big-plate-chicken.jpg",
+    "羊肉串": "/static/img/dishes/lamb-skewer.jpg",
+    "莜面": "/static/img/dishes/oat-noodles.jpg",
+    "香辣鸡腿堡": "/static/img/dishes/chicken-burger.jpg",
+    "薯条": "/static/img/dishes/fries.jpg",
+    "可乐": "/static/img/dishes/cola.jpg",
+    "肉蟹煲": "/static/img/dishes/crab-pot.jpg",
+    "明虾": "/static/img/dishes/prawns.jpg",
+    "花蛤": "/static/img/dishes/clams.jpg",
+    "龙井茶香鸡": "/static/img/dishes/tea-chicken.jpg",
+    "桂花糖藕": "/static/img/dishes/lotus-root.jpg",
+    "宋嫂鱼羹": "/static/img/dishes/fish-soup.jpg",
+    "葱包桧": "/static/img/dishes/scallion-pancake.jpg",
+    "定胜糕": "/static/img/dishes/rice-cake.jpg",
+    "招牌炒饭": "/static/img/dishes/fried-rice.jpg",
+    "时令蔬菜": "/static/img/dishes/vegetables.jpg",
+    "例汤": "/static/img/dishes/soup.jpg",
+    "玛格丽特披萨": "/static/img/dishes/pizza.jpg",
+    "奶油培根意面": "/static/img/dishes/pasta.jpg",
+    "牛排": "/static/img/dishes/steak.jpg",
+    "冬阴功汤": "/static/img/dishes/tom-yum.jpg",
+    "越南河粉": "/static/img/dishes/pho.jpg",
+    "泰式炒河粉": "/static/img/dishes/pad-thai.jpg",
+    "烤茄子": "/static/img/dishes/eggplant.jpg",
+    "烤生蚝": "/static/img/dishes/oysters.jpg"
+  },
+  "sources": [
+    {
+      "name": "无线蓝牙耳机 Pro 降噪版",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/earbuds.jpg"
+    },
+    {
+      "name": "跑步鞋 缓震透气",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/running-shoes.jpg"
+    },
+    {
+      "name": "人体工学椅 护腰款",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/office-chair.jpg"
+    },
+    {
+      "name": "纯棉四件套 1.8m 床",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/bedding.jpg"
+    },
+    {
+      "name": "氨基酸洁面乳 120g",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/cleanser.jpg"
+    },
+    {
+      "name": "云南高山蓝莓 125g*4 盒",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/blueberries.jpg"
+    },
+    {
+      "name": "机械键盘 87 键",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/keyboard.jpg"
+    },
+    {
+      "name": "小米保温杯 500ml",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/thermos.jpg"
+    },
+    {
+      "name": "蓝牙音箱 便携款",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/speaker.jpg"
+    },
+    {
+      "name": "空气炸锅 5L",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/air-fryer.jpg"
+    },
+    {
+      "name": "成猫粮 5kg",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/cat-food.jpg"
+    },
+    {
+      "name": "洗衣液 3kg 补充装",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/items/detergent.jpg"
+    },
+    {
+      "name": "东坡肉",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/dongpo-pork.jpg"
+    },
+    {
+      "name": "龙井虾仁",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/longjing-shrimp.jpg"
+    },
+    {
+      "name": "西湖醋鱼",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/west-lake-fish.jpg"
+    },
+    {
+      "name": "叫花鸡",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/beggars-chicken.jpg"
+    },
+    {
+      "name": "牛油锅底",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/hotpot.jpg"
+    },
+    {
+      "name": "毛肚",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/tripe.jpg"
+    },
+    {
+      "name": "鸭肠",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/duck-intestine.jpg"
+    },
+    {
+      "name": "虾滑",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/shrimp-paste.jpg"
+    },
+    {
+      "name": "豚骨拉面",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/ramen.jpg"
+    },
+    {
+      "name": "三文鱼刺身",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/sashimi.jpg"
+    },
+    {
+      "name": "寿司拼盘",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/sushi.jpg"
+    },
+    {
+      "name": "虾饺皇",
+      "file": "File:Dim sum at Yu Garden restaurant, Hamburg.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Dim_sum_at_Yu_Garden_restaurant,_Hamburg.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:B%C4%83ng_T%E1%BB%8Fa\" title=\"User:Băng Tỏa\">Băng Tỏa</a>",
+      "local": "/static/img/dishes/hargow.jpg"
+    },
+    {
+      "name": "烧鹅",
+      "file": "File:\"JiaoXiangMei\" ShaoE(Roast goose).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:%22JiaoXiangMei%22_ShaoE(Roast_goose).jpg",
+      "license": "CC0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Suginami\" title=\"User:Suginami\">Suginami</a>",
+      "local": "/static/img/dishes/roast-goose.jpg"
+    },
+    {
+      "name": "流沙包",
+      "file": "File:Creamy custard bun.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Creamy_custard_bun.jpg",
+      "license": "Public domain",
+      "artist": "Eat me, I'm an azuki",
+      "local": "/static/img/dishes/custard-bun.jpg"
+    },
+    {
+      "name": "拿铁",
+      "file": "File:Caffè Latte at Sainsbury's Low Hall, Chingford, London 1.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Caff%C3%A8_Latte_at_Sainsbury%27s_Low_Hall,_Chingford,_London_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Acabashi\" title=\"User:Acabashi\">Acabashi</a>",
+      "local": "/static/img/dishes/latte.jpg"
+    },
+    {
+      "name": "美式",
+      "file": "File:Caffè americano (Africano) Wimpy.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Caff%C3%A8_americano_(Africano)_Wimpy.jpg",
+      "license": "Public domain",
+      "artist": "<a href=\"https://en.wikipedia.org/wiki/Wimpy_(restaurant)\" class=\"extiw\" title=\"w:Wimpy (restaurant)\"> Wimpy</a>",
+      "local": "/static/img/dishes/americano.jpg"
+    },
+    {
+      "name": "可颂",
+      "file": "File:Croissant (linguistique).png",
+      "page": "https://commons.wikimedia.org/wiki/File:Croissant_(linguistique).png",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Vida_Nova\" title=\"User:Vida Nova\">Vida Nova</a>",
+      "local": "/static/img/dishes/croissant.jpg"
+    },
+    {
+      "name": "幽兰拿铁",
+      "file": "File:Fresh Milk Tea 1.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Fresh_Milk_Tea_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "Gaurav Dhwaj Khadka",
+      "local": "/static/img/dishes/milk-tea.jpg"
+    },
+    {
+      "name": "芝士葡萄",
+      "file": "File:Essays on the cultivation of the tea plant (IA essaysoncultivat00smit).pdf",
+      "page": "https://commons.wikimedia.org/wiki/File:Essays_on_the_cultivation_of_the_tea_plant_(IA_essaysoncultivat00smit).pdf",
+      "license": "Public domain",
+      "artist": "<div class=\"fn value\">\nSmith, Junius, 1780-1853</div>",
+      "local": "/static/img/dishes/grape-tea.jpg"
+    },
+    {
+      "name": "多肉葡萄",
+      "file": "File:A Minty Grape Cold Drink.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:A_Minty_Grape_Cold_Drink.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Peachyeung316\" title=\"User:Peachyeung316\">Peachyeung316</a>",
+      "local": "/static/img/dishes/grape-drink.jpg"
+    },
+    {
+      "name": "虾爆鳝面",
+      "file": "File:Food (27772132115).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Food_(27772132115).jpg",
+      "license": "CC BY-SA 2.0",
+      "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/91049143@N00\">bryan...</a> from Taipei, Taiwan",
+      "local": "/static/img/dishes/eel-noodles.jpg"
+    },
+    {
+      "name": "片儿川",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/noodles.jpg"
+    },
+    {
+      "name": "腰花面",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/pork-noodles.jpg"
+    },
+    {
+      "name": "大盘鸡",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/big-plate-chicken.jpg"
+    },
+    {
+      "name": "羊肉串",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/lamb-skewer.jpg"
+    },
+    {
+      "name": "莜面",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/oat-noodles.jpg"
+    },
+    {
+      "name": "香辣鸡腿堡",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/chicken-burger.jpg"
+    },
+    {
+      "name": "薯条",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/fries.jpg"
+    },
+    {
+      "name": "可乐",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/cola.jpg"
+    },
+    {
+      "name": "肉蟹煲",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/crab-pot.jpg"
+    },
+    {
+      "name": "明虾",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/prawns.jpg"
+    },
+    {
+      "name": "花蛤",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/clams.jpg"
+    },
+    {
+      "name": "龙井茶香鸡",
+      "file": "File:Liat Portal for Foodie Disorder - Roast chicken with peas and green salad.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Roast_chicken_with_peas_and_green_salad.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:HaJunkiyada&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:HaJunkiyada (page does not exist)\">HaJunkiyada</a>",
+      "local": "/static/img/dishes/tea-chicken.jpg"
+    },
+    {
+      "name": "桂花糖藕",
+      "file": "(cached)",
+      "page": "",
+      "license": "",
+      "artist": "",
+      "local": "/static/img/dishes/lotus-root.jpg"
+    },
+    {
+      "name": "宋嫂鱼羹",
+      "file": "File:02025 0353 Fish soup.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:02025_0353_Fish_soup.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Marsilar&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Marsilar (page does not exist)\">Marsilar</a>",
+      "local": "/static/img/dishes/fish-soup.jpg"
+    },
+    {
+      "name": "葱包桧",
+      "file": "File:Braised Lamb Neck – Scallion Pancakes, Pickled Vegetables.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Braised_Lamb_Neck_%E2%80%93_Scallion_Pancakes,_Pickled_Vegetables.jpg",
+      "license": "CC BY 2.0",
+      "artist": "T.Tseng",
+      "local": "/static/img/dishes/scallion-pancake.jpg"
+    },
+    {
+      "name": "定胜糕",
+      "file": "File:Korean rice cake Korean tteok.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Korean_rice_cake_Korean_tteok.jpg",
+      "license": "CC0",
+      "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Startandstar&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Startandstar (page does not exist)\">Startandstar</a>",
+      "local": "/static/img/dishes/rice-cake.jpg"
+    },
+    {
+      "name": "招牌炒饭",
+      "file": "File:Fried rice in home.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Fried_rice_in_home.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Peachyeung316\" title=\"User:Peachyeung316\">Peachyeung316</a>",
+      "local": "/static/img/dishes/fried-rice.jpg"
+    },
+    {
+      "name": "时令蔬菜",
+      "file": "File:Stir Fried Watercress.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Stir_Fried_Watercress.jpg",
+      "license": "CC0",
+      "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Leugen9001&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Leugen9001 (page does not exist)\">Leugen9001</a>",
+      "local": "/static/img/dishes/vegetables.jpg"
+    },
+    {
+      "name": "例汤",
+      "file": "File:Cardamom buns.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Cardamom_buns.jpg",
+      "license": "CC0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:W.carter\" title=\"User:W.carter\">W.carter</a>",
+      "local": "/static/img/dishes/soup.jpg"
+    },
+    {
+      "name": "玛格丽特披萨",
+      "file": "File:Margherita Originale.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Margherita_Originale.JPG",
+      "license": "CC BY-SA 3.0",
+      "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Mario56&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Mario56 (page does not exist)\">Mario56</a>",
+      "local": "/static/img/dishes/pizza.jpg"
+    },
+    {
+      "name": "奶油培根意面",
+      "file": "File:Espaguetis carbonara.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Espaguetis_carbonara.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Javiersomoza&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Javiersomoza (page does not exist)\">Javier Somoza</a>",
+      "local": "/static/img/dishes/pasta.jpg"
+    },
+    {
+      "name": "牛排",
+      "file": "File:Steak at hotel.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Steak_at_hotel.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Arisepeter&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Arisepeter (page does not exist)\">Arisepeter</a>",
+      "local": "/static/img/dishes/steak.jpg"
+    },
+    {
+      "name": "冬阴功汤",
+      "file": "File:Tom Yum Soup with mushroom - Siam Siam 2025-09-07.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Tom_Yum_Soup_with_mushroom_-_Siam_Siam_2025-09-07.jpg",
+      "license": "CC0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Onthewings\" title=\"User:Onthewings\">Andy Li</a>",
+      "local": "/static/img/dishes/tom-yum.jpg"
+    },
+    {
+      "name": "越南河粉",
+      "file": "File:Món ăn Đông Hà, Tết 2022 (phở Lý Quốc sư ở công viên Cọ Dầu) (2).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:M%C3%B3n_%C4%83n_%C4%90%C3%B4ng_H%C3%A0,_T%E1%BA%BFt_2022_(ph%E1%BB%9F_L%C3%BD_Qu%E1%BB%91c_s%C6%B0_%E1%BB%9F_c%C3%B4ng_vi%C3%AAn_C%E1%BB%8D_D%E1%BA%A7u)_(2).jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Ph%C6%B0%C6%A1ng_Huy\" title=\"User:Phương Huy\">Phương Huy</a>",
+      "local": "/static/img/dishes/pho.jpg"
+    },
+    {
+      "name": "泰式炒河粉",
+      "file": "File:Pad Thai in Thai Cooking School in Sukhothai.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Pad_Thai_in_Thai_Cooking_School_in_Sukhothai.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Elmschrat\" title=\"User:Elmschrat\">Elmschrat</a>",
+      "local": "/static/img/dishes/pad-thai.jpg"
+    },
+    {
+      "name": "烤茄子",
+      "file": "File:Grilled Eggplant Salad.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Grilled_Eggplant_Salad.jpg",
+      "license": "CC BY-SA 4.0",
+      "artist": "nabila64",
+      "local": "/static/img/dishes/eggplant.jpg"
+    },
+    {
+      "name": "烤生蚝",
+      "file": "File:Grilled oysters (14717836398).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Grilled_oysters_(14717836398).jpg",
+      "license": "CC BY-SA 2.0",
+      "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/85936780@N00\">pelican</a> from Tokyo, Japan",
+      "local": "/static/img/dishes/oysters.jpg"
+    }
+  ]
+}

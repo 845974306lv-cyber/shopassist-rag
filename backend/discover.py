@@ -113,13 +113,21 @@ def list_restaurants(cuisine: str | None = None, max_price: int | None = None,
 
 
 def get_restaurant(rid: str) -> dict | None:
+    from backend.images import dish_image
+
     for r in load_data()["restaurants"]:
         if r["id"] == rid:
             best = _parking_best(r)
+            dishes = []
+            for d in r.get("dishes") or []:
+                item = dict(d)
+                item["image"] = dish_image(d["name"])
+                dishes.append(item)
             return {
                 **{k: r[k] for k in ("id", "name", "cuisine", "avg_price", "rating",
                                      "review_count", "address", "lat", "lng", "tags",
-                                     "aspect_rates", "sample_reviews", "dishes")},
+                                     "aspect_rates", "sample_reviews")},
+                "dishes": dishes,
                 "parking": r.get("parking", []),
                 "best_parking": best,
             }

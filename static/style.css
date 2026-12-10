@@ -479,3 +479,9 @@ body {
 /* 正在检索的闪烁提示 */
 .bubble.typing { color: #9ca3af; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+
+/* ---------- 商品 / 菜品图片 ---------- */
+.thumb { overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block; }
+.dish-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; }
+.dish-chip img { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; display: block; }

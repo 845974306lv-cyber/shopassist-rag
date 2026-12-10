@@ -279,7 +279,7 @@ function renderOrders() {
         <span class="status s-${o.status}">${esc(o.status)}</span>
       </div>
       <div class="order-body">
-        <div class="thumb">品</div>
+        <div class="thumb">${o.image ? `<img src="${o.image}" alt="" loading="lazy" />` : "品"}</div>
         <div class="order-info">
           <div class="item-name">${esc(o.item_name)}</div>
           <div class="item-spec">${esc(o.spec)} × ${o.quantity}</div>
@@ -882,7 +882,7 @@ async function openRestaurant(id) {
       <div style="font-size:12px;color:var(--sub);margin:6px 0;padding-left:8px;border-left:2px solid var(--line)">${esc(t)}</div>`).join("");
 
     $("#rDishes").innerHTML = (r.dishes || []).map(d =>
-      `<span class="chip">${esc(d.name)} ¥${d.price}</span>`).join("") || `<span class="chip">暂无</span>`;
+      `<span class="chip dish-chip">${d.image ? `<img src="${d.image}" alt="" loading="lazy" />` : ""}${esc(d.name)} ¥${d.price}</span>`).join("") || `<span class="chip">暂无</span>`;
 
     const aiText = $("#rAiText");
     const aiBtn = $("#rAiBtn");

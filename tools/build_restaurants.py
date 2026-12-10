@@ -91,7 +91,7 @@ def guess_cuisine(name: str, fallback: str) -> str:
         (("Pizza", "Pasta", "Osteria", "Italian", "牛排", "Steak"), "西餐"),
         (("Thai", "Vietnamese", "Pho", "东南亚", "印度", "Indian"), "东南亚"),
         (("Dumpling", "Noodle", "面", "粉"), "面食"),
-        (("BBQ", "Grill", "烧烤", "串"), "烧烤"),
+        (("BBQ", "Grill", "烧烤", "串", "烤肉", "炭火"), "烧烤"),
         (("茶", "Tea", "奶茶"), "茶饮"),
         (("粤", "港式", "点心", "Cantonese"), "粤菜"),
         (("KFC", "肯德基", "麦当劳", "汉堡", "Burger", "McDonald"), "快餐"),
