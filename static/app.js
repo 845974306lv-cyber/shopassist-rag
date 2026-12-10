@@ -188,17 +188,18 @@ async function loadHome() {
 }
 
 async function loadHomeRecommend() {
+  const host = $("#homeRecommend");
+  if (!host) return;
   try {
     const d = await api("/api/recommend?prefer=" + encodeURIComponent("停车方便,口感") + "&top=3");
-    $("#homeRecommend").innerHTML = (d.items || []).map(r => `
+    host.innerHTML = (d.items || []).map(r => `
       <div class="rec-card" onclick="openRestaurant('${r.id}')">
         <div class="rec-name">${esc(r.name)}</div>
         <div class="rec-meta">${esc(r.cuisine)} · 人均 ¥${r.avg_price}</div>
         <div class="rec-score">${r.rating.toFixed(1)} 分</div>
       </div>`).join("");
   } catch (e) {
-    const el = $("#homeRecommend");
-    if (el) el.innerHTML = "";
+    host.innerHTML = "";
   }
 }
 
@@ -1133,6 +1134,7 @@ function drawMapSvg(items) {
 
 /* ---------------- 我的 ---------------- */
 async function loadProfile() {
+  if (!$("#profileStats")) return;      // 旧缓存页面没有这些节点时直接跳过
   try {
     const [p, fps, favs] = await Promise.all([
       api("/api/profile"), api("/api/footprints"), api("/api/favorites"),
