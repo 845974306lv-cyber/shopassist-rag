@@ -255,6 +255,7 @@ docker compose up -d --build
 | **会话质检** | 自动标记 `ok/suspect/bad`（无引用、生成失败、超时），管理页抽样复核 |
 | **告警规则** | 5xx 比例、平均延迟、工单积压、健康异常、失败会话占比；支持企业微信 webhook |
 | **部署文档** | `docs/DEPLOY.md`：本地/容器/备份/故障排查 |
+| **术语表** | `docs/GLOSSARY.md`：POI/瓦片/路网/ABSA/RAG/坐标系等，含面试口径 |
 | **面试包装** | `docs/RESUME.md`：简历条目、30 秒口述、三个难点、高频追问 |
 
 ---
