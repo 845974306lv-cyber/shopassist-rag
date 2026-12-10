@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Dict, Iterator, List, Optional
 
 from base import Config, logger
+from qa import life
 from qa.generator import Generator
 from qa.rewriter import Rewriter
 from qa.router import Router
@@ -41,6 +42,7 @@ class ShopAssist:
         history: Optional[List[dict]] = None,
         session_id: str = "",
         retrieval_mode: str = "hybrid_rerank",
+        restaurant_hint: Optional[str] = None,
     ) -> Iterator[dict]:
         """产出事件：{"type": "meta"|"sources"|"token"|"done", ...}"""
         # 1. 路由
@@ -49,6 +51,38 @@ class ShopAssist:
             yield {"type": "meta", "route": route.kind}
             yield {"type": "token", "content": route.reply}
             yield {"type": "done", "answer": route.reply}
+            return
+
+        # 1.5 生活服务意图：餐厅/停车/推荐，走餐厅数据而不是政策库
+        if life.is_life_query(query):
+            restaurant = life.find_restaurant(query)
+            if not restaurant and restaurant_hint and life.refers_to_this(query):
+                restaurant = life.by_id(restaurant_hint)
+            if restaurant:
+                ctx = life.context(restaurant)
+                src = [{"title": restaurant["name"], "source": "餐厅数据",
+                        "section": restaurant["cuisine"], "score": None}]
+            elif life.wants_recommend(query):
+                ctx, recs = life.recommend_context(life.prefs_from(query), 3)
+                src = [{"title": r["name"], "source": "推荐", "section": r["cuisine"], "score": None}
+                       for r in recs]
+            elif life.refers_to_this(query):
+                msg = "你指的是哪家店？可以说店名（比如「Green Tea Restaurant」），或去「发现」点开店铺再问我。"
+                yield {"type": "meta", "route": "life"}
+                yield {"type": "token", "content": msg}
+                yield {"type": "done", "answer": msg}
+                return
+            else:
+                ctx, recs = life.recommend_context([], 3)
+                src = [{"title": r["name"], "source": "推荐", "section": r["cuisine"], "score": None}
+                       for r in recs]
+            yield {"type": "meta", "route": "life"}
+            yield {"type": "sources", "sources": src}
+            collected = ""
+            for token in self.generator.stream(query, ctx, history, system=life.SYSTEM_PROMPT):
+                collected += token
+                yield {"type": "token", "content": token}
+            yield {"type": "done", "answer": collected}
             return
 
         # 2. 改写（可能拆成多个子问题，带多轮历史做指代消解）
@@ -87,6 +121,16 @@ class ShopAssist:
         route = self.router.handle(query)
         if route.kind in ("greeting", "order") and route.reply:
             return {"answer": route.reply, "route": route.kind, "sources": []}
+
+        if life.is_life_query(query):
+            r = life.find_restaurant(query)
+            if r:
+                ctx, src = life.context(r), [{"title": r["name"], "source": "餐厅数据"}]
+            else:
+                ctx, recs = life.recommend_context(life.prefs_from(query), 3)
+                src = [{"title": x["name"], "source": "推荐"} for x in recs]
+            answer = self.generator.answer(query, ctx, history, system=life.SYSTEM_PROMPT)
+            return {"answer": answer, "route": "life", "sources": src}
 
         queries = self.rewriter.rewrite(route.query or query, history)
         result_sets = [self.pipeline.retrieve(q) for q in queries]

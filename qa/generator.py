@@ -50,8 +50,9 @@ class Generator:
                 "请在 config.ini 的 [llm] api_key 填入真实 Key，或用环境变量 LLM_API_KEY，"
                 "然后重启服务。）")
 
-    def _messages(self, query: str, context: str, history: Optional[List[dict]]) -> List[dict]:
-        msgs = [{"role": "system", "content": SYSTEM_PROMPT}]
+    def _messages(self, query: str, context: str, history: Optional[List[dict]],
+                  system: str | None = None) -> List[dict]:
+        msgs = [{"role": "system", "content": system or SYSTEM_PROMPT}]
         for h in (history or [])[-3:]:
             msgs.append({"role": "user", "content": h.get("question", "")})
             msgs.append({"role": "assistant", "content": (h.get("answer", "") or "")[:300]})
@@ -61,7 +62,8 @@ class Generator:
         })
         return msgs
 
-    def stream(self, query: str, context: str, history: Optional[List[dict]] = None) -> Iterator[str]:
+    def stream(self, query: str, context: str, history: Optional[List[dict]] = None,
+               system: str | None = None) -> Iterator[str]:
         """流式生成，逐 token 产出。"""
         if not self._key_ready():
             yield self._not_ready_msg()
@@ -69,7 +71,7 @@ class Generator:
         try:
             completion = self.client.chat.completions.create(
                 model=self.conf.LLM_MODEL,
-                messages=self._messages(query, context, history),
+                messages=self._messages(query, context, history, system),
                 temperature=self.conf.LLM_TEMPERATURE,
                 max_tokens=self.conf.LLM_MAX_TOKENS,
                 stream=True,
@@ -82,14 +84,15 @@ class Generator:
             logger.error(f"LLM 调用失败: {e}")
             yield f"（生成失败：{e}）"
 
-    def answer(self, query: str, context: str, history: Optional[List[dict]] = None) -> str:
+    def answer(self, query: str, context: str, history: Optional[List[dict]] = None,
+               system: str | None = None) -> str:
         """非流式，评估和命令行用。"""
         if not self._key_ready():
             return self._not_ready_msg()
         try:
             resp = self.client.chat.completions.create(
                 model=self.conf.LLM_MODEL,
-                messages=self._messages(query, context, history),
+                messages=self._messages(query, context, history, system),
                 temperature=self.conf.LLM_TEMPERATURE,
                 max_tokens=self.conf.LLM_MAX_TOKENS,
                 timeout=60,

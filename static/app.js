@@ -485,7 +485,11 @@ async function sendChat() {
         "Content-Type": "application/json",
         Authorization: "Bearer " + state.token,
       },
-      body: JSON.stringify({ query: q, session_id: state.sessionId }),
+      body: JSON.stringify({
+        query: q,
+        session_id: state.sessionId,
+        restaurant_id: state.lastRestaurant || null,
+      }),
     });
     if (resp.status === 401) { showLogin(); return; }
     const reader = resp.body.getReader();
@@ -878,6 +882,7 @@ async function openRestaurant(id) {
       askQuick(`帮我分析一下「${r.name}」适不适合带家人去，主要看停车和口味`);
     };
     recordFootprint("restaurant", r.id, r.name);
+    state.lastRestaurant = r.id;
 
     const favBtn = $("#rFavBtn");
     const isFav = state.favRefs && state.favRefs.has(r.id);

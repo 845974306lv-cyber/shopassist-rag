@@ -813,7 +813,8 @@ def _pick_mode(session_id: str, mode: str | None) -> tuple[str, str]:
 
 
 def stream_chat(db: Session, question: str, session_id: str = "",
-                user_id: int | None = None, mode: str | None = None) -> Iterator[dict]:
+                user_id: int | None = None, mode: str | None = None,
+                restaurant_id: str | None = None) -> Iterator[dict]:
     """流式对话：带多轮历史、可选 A/B 检索模式，结束后落库。"""
     assist = get_assist()
     history = _recent_history(db, session_id)
@@ -824,7 +825,8 @@ def stream_chat(db: Session, question: str, session_id: str = "",
     route = "policy"
 
     for event in assist.stream(question, history=history, session_id=session_id,
-                               retrieval_mode=retrieval_mode):
+                               retrieval_mode=retrieval_mode,
+                               restaurant_hint=restaurant_id):
         if event["type"] == "meta":
             route = event.get("route", route)
         if event["type"] == "sources":

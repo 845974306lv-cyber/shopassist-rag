@@ -52,6 +52,7 @@ class ChatIn(BaseModel):
     query: str
     session_id: Optional[str] = None
     mode: Optional[str] = None          # dense / hybrid / hybrid_rerank，不传走实验或默认
+    restaurant_id: Optional[str] = None  # 刚看过的店，"这家店" 指它
 
 
 def _user_dict(u: User) -> dict:
@@ -507,7 +508,8 @@ def chat(body: ChatIn, user: User = Depends(get_current_user),
     def gen():
         try:
             for event in services.stream_chat(db, body.query, session_id=session_id,
-                                              user_id=user.id, mode=body.mode):
+                                              user_id=user.id, mode=body.mode,
+                                              restaurant_id=body.restaurant_id):
                 yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
         except Exception as e:                       # noqa: BLE001
             yield f"data: {json.dumps({'type': 'error', 'message': str(e)}, ensure_ascii=False)}\n\n"
