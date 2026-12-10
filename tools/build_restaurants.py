@@ -101,7 +101,7 @@ def guess_cuisine(name: str, fallback: str) -> str:
     for keys, cuisine in rules:
         if any(k.lower() in low for k in keys):
             return cuisine
-    return fallback if fallback not in ("综合", "") else "综合"
+    return fallback if fallback in CUISINE_PRICE else "综合"
 
 
 def build_parking(lat: float, lng: float, idx: int) -> list[dict]:
@@ -160,7 +160,26 @@ def main() -> None:
     pois = collect_pois()
     if not pois:
         raise SystemExit("没有 POI 数据，请先运行 tools/fetch_osm_pois.py")
-    pois = pois[:36]          # 控制数量：地图和列表都更好看
+
+    # 高德关键词 → 项目菜系
+    ALIAS = {"餐厅": "综合", "面馆": "面食", "茶饮": "茶饮", "快餐": "快餐",
+             "咖啡": "咖啡", "火锅": "火锅", "日料": "日料", "粤菜": "粤菜",
+             "烧烤": "烧烤", "西餐": "西餐", "海鲜": "海鲜", "杭帮菜": "杭帮菜"}
+    for p in pois:
+        p["cuisine"] = ALIAS.get(p.get("cuisine", ""), p.get("cuisine", "综合"))
+
+    # 数量控制 + 按菜系分层抽样，避免前 N 条全是同一类
+    MAX_N = 60
+    if len(pois) > MAX_N:
+        buckets: dict[str, list[dict]] = {}
+        for p in pois:
+            buckets.setdefault(p.get("cuisine", "综合"), []).append(p)
+        picked: list[dict] = []
+        while len(picked) < MAX_N and any(buckets.values()):
+            for c in list(buckets):
+                if buckets[c] and len(picked) < MAX_N:
+                    picked.append(buckets[c].pop(0))
+        pois = picked
 
     restaurants = []
     for i, poi in enumerate(pois, start=1):

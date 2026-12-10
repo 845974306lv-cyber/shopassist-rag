@@ -51,11 +51,16 @@ def fetch(key: str, keyword: str, page: int) -> list[dict]:
         "offset": 25, "page": page, "extensions": "all",
     }
     url = "https://restapi.amap.com/v3/place/text?" + urllib.parse.urlencode(params)
-    proxy = urllib.request.ProxyHandler({"http": "http://127.0.0.1:12450",
-                                         "https": "http://127.0.0.1:12450"})
     req = urllib.request.Request(url, headers={"User-Agent": "ShopAssistDemo/1.0"})
-    with urllib.request.build_opener(proxy).open(req, timeout=30) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    # 高德是国内接口：先直连，失败再走代理
+    try:
+        with urllib.request.build_opener().open(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        proxy = urllib.request.ProxyHandler({"http": "http://127.0.0.1:12450",
+                                             "https": "http://127.0.0.1:12450"})
+        with urllib.request.build_opener(proxy).open(req, timeout=25) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
     if data.get("status") != "1":
         raise RuntimeError(f"高德返回错误：{data.get('info')} ({data.get('infocode')})")
     return data.get("pois", [])

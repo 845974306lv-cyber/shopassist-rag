@@ -10,13 +10,14 @@ def test_life_intent_detection():
 
 
 def test_find_restaurant_by_name():
-    r = life.find_restaurant("帮我分析一下「Green Tea Restaurant」适不适合带家人去")
+    name = life.load_restaurants()[0]["name"]
+    r = life.find_restaurant(f"帮我分析一下「{name}」适不适合带家人去")
     assert r is not None
-    assert "Green Tea" in r["name"]
+    assert r["name"] == name
 
 
 def test_context_has_key_fields():
-    r = life.find_restaurant("Green Tea Restaurant")
+    r = life.load_restaurants()[0]
     ctx = life.context(r)
     assert "【餐厅】" in ctx
     assert "停车" in ctx
