@@ -27,3 +27,7 @@ docs/screenshots/dish_candidates.png
 
 # 模板生成的万级语料（可由 tools/gen_large_corpus.py 重建）
 data/raw/synthetic/
+
+# Milvus Lite 本地索引（可由 build_kb 重建）
+data/milvus.db/
+
