@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import time
+from pathlib import Path
 
 from base import Config, logger
 from ingestion.chunker import build_chunks
@@ -20,6 +21,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="ShopAssist 知识库构建")
     parser.add_argument("--backend", choices=["auto", "local", "milvus"], default=None)
     parser.add_argument("--rebuild", action="store_true", help="删除已有集合并重建（仅 milvus）")
+    parser.add_argument("--limit", type=int, default=0, help="只入库前 N 个块（调试/快速验证）")
     args = parser.parse_args()
 
     conf = Config()
@@ -35,11 +37,29 @@ def main() -> None:
     if not chunks:
         logger.error("没有可入库的文档，请检查 data/raw/*.md")
         return
+    if args.limit and args.limit < len(chunks):
+        chunks = chunks[: args.limit]
+        logger.info(f"按 --limit 截断为前 {len(chunks)} 个子块")
 
-    # 2. 编码
-    embedder = BGEM3Embedder()
-    dense, sparse = embedder.encode([str(c["text"]) for c in chunks])
-    logger.info(f"编码完成：{len(dense)} 条稠密向量，维度 {len(dense[0])}")
+    # 2. 编码（带磁盘缓存，避免重复跑几小时）
+    import hashlib
+    import pickle
+
+    texts = [str(c["text"]) for c in chunks]
+    key = hashlib.md5(("||".join(texts)).encode("utf-8")).hexdigest()[:12]
+    cache_dir = Path("data/index")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_file = cache_dir / f"emb_cache_{len(texts)}_{key}.pkl"
+    if cache_file.exists():
+        with cache_file.open("rb") as f:
+            dense, sparse = pickle.load(f)
+        logger.info(f"命中编码缓存：{cache_file.name}")
+    else:
+        embedder = BGEM3Embedder()
+        dense, sparse = embedder.encode(texts)
+        with cache_file.open("wb") as f:
+            pickle.dump((dense, sparse), f)
+        logger.info(f"编码完成并缓存：{len(dense)} 条稠密向量，维度 {len(dense[0])}")
 
     # 3. 写入
     if backend in ("auto", "milvus"):

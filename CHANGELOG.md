@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.0 架构对齐流程图（MySQL + Redis + Milvus + 万级语料）
+- 业务库切到 **MySQL 5.7**（`shopassist`），SQLite 仅作自动回退
+- 新增 **MySQL 问答库** `qa_pairs`（20,020 条）+ BM25 检索 + **0.85 阈值**，命中直接返回模板回答
+- **Redis** 真正跑起来（本机 redis-server），缓存命中链路 `route=qa, source=redis` 已验证
+- 新增 **Milvus 向量库**（Milvus Lite 本地文件，无需 Docker），支持 dense + sparse 混合检索
+- 语料扩到 **2,041 篇 / 12,201 子块**；模板语料生成脚本 `tools/gen_large_corpus.py`
+- 查询改写补齐四路：指代消解 / 子查询 / **HyDE** / **简化改写**
+- 测试隔离修复：`SHOPASSIST_USE_SQLITE=1`，测试不再污染开发 MySQL
+
 ## v4.2 数据规模扩充（按“小型企业知识库”标准）
 - 知识库：16 篇 / 94 子块 → **41 篇 / 201 子块**（新增支付、优惠、会员、配送、售后流程、特殊品类、商家、平台规则）
 - FAQ：20 → **120 条**

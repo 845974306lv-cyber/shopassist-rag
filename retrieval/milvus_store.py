@@ -105,8 +105,16 @@ class MilvusStore:
         return int(res.get("insert_count", len(rows)))
 
     # ---------------- 检索 ----------------
+    def _ensure_loaded(self) -> None:
+        """Milvus Lite 重建后集合会处于 released，检索前必须 load。"""
+        try:
+            self.client.load_collection(self.collection)
+        except Exception as e:                       # noqa: BLE001
+            logger.warning(f"load_collection 失败（可能已加载）：{e}")
+
     def dense_search(self, dense: List[float], limit: int = 20) -> List[Dict]:
         """只走向量的基线检索，用于评估对比。"""
+        self._ensure_loaded()
         results = self.client.search(
             collection_name=self.collection,
             data=[dense],
@@ -144,6 +152,7 @@ class MilvusStore:
         """稠密 + 稀疏双路召回，融合后返回。"""
         from pymilvus import AnnSearchRequest, RRFRanker, WeightedRanker
 
+        self._ensure_loaded()
         dense_req = AnnSearchRequest(
             data=[dense], anns_field="dense",
             param={"metric_type": "IP", "params": {"nprobe": 10}},
