@@ -110,12 +110,43 @@ class RetrievalPipeline:
             # 只对前 N 条精排：CPU 上 20 条 × 多题会很慢
             hits = self.reranker.rerank(query, hits[: self.conf.RERANK_LIMIT], top_k)
         else:
-            hits = hits[:top_k]
+            hits = hits[: max(top_k * 4, top_k)]
+
+        hits = self._boost_human_and_diversify(hits, top_k)
 
         # 给生成用的上下文：优先用父块（完整），否则用子块
         for h in hits:
             h["context"] = (h.get("parent_text") or h.get("text") or "").strip()
         return hits
+
+    # 人工撰写的 16 篇政策文档：检索时给一点加权，避免被同质化合成语料挤掉
+    HUMAN_SOURCES = {
+        "refund.md", "return-exchange.md", "shipping-fee.md", "logistics.md",
+        "invoice.md", "price-protection.md", "special-categories.md", "dispute.md",
+        "membership.md", "coupon.md", "presale.md", "trade-in.md",
+        "installation.md", "delivery-compensation.md", "account-security.md",
+        "review-rules.md",
+    }
+
+    def _boost_human_and_diversify(self, hits: List[Dict], top_k: int) -> List[Dict]:
+        """人工文档 +0.2 分；同一标题（去掉场景后缀）最多保留 2 条。"""
+        for h in hits:
+            src = str(h.get("source") or "").split("/")[-1]
+            if src in self.HUMAN_SOURCES:
+                h["score"] = float(h.get("score", 0) or 0) + 0.2
+        hits = sorted(hits, key=lambda x: float(x.get("score", 0) or 0), reverse=True)
+
+        out: List[Dict] = []
+        count: dict[str, int] = {}
+        for h in hits:
+            key = str(h.get("doc_title") or "").split("（")[0]
+            if count.get(key, 0) >= 2:
+                continue
+            count[key] = count.get(key, 0) + 1
+            out.append(h)
+            if len(out) >= top_k:
+                break
+        return out
 
     @staticmethod
     def format_context(hits: List[Dict], max_chars: int = 1200) -> str:
