@@ -172,6 +172,19 @@ class Favorite(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
+class QaPair(Base):
+    """MySQL 高频问答库：BM25 检索 + 模板回答，命中就不走 RAG。"""
+
+    __tablename__ = "qa_pairs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    question: Mapped[str] = mapped_column(String(512), index=True)
+    answer: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(32), default="通用", index=True)
+    source: Mapped[str] = mapped_column(String(128), default="")
+    hit_count: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class RefundRecord(Base):
     """退款流水：对接支付渠道后，每一次退款都要留痕（对账、审计用）。"""
 

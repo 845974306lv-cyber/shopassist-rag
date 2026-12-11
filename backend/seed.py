@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import random
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -17,8 +18,9 @@ from sqlalchemy import select
 from base import Config
 from backend.db import engine, session_scope
 from backend.models import (
-    Base, Conversation, Faq, KbDocument, Order, Ticket, TicketEvent, User,
+    Base, Conversation, Faq, KbDocument, Order, QaPair, Ticket, TicketEvent, User,
 )
+from base import logger
 
 conf = Config()
 random.seed(7)
@@ -213,6 +215,31 @@ def seed() -> None:
                     for row in csv.DictReader(f):
                         db.add(Faq(question=row["question"], answer=row["answer"],
                                    category=row.get("category", "通用")))
+
+        # ---------- MySQL 高频问答（BM25 用） ----------
+        if not db.scalar(select(QaPair)) and os.getenv("SHOPASSIST_SKIP_QA") != "1":
+            syn = conf.RAW_DIR / "synthetic"
+            files = sorted(syn.rglob("*.md")) if syn.exists() else []
+            templates = [
+                "《{t}》的具体规则是什么？", "{t} 怎么处理？", "{t} 需要多久？",
+                "{t} 有哪些例外？", "{t} 在 APP 上怎么操作？", "{t} 能加急吗？",
+                "{t} 不满足条件怎么办？", "{t} 的时效和费用是多少？",
+                "{t} 支持七天无理由吗？", "{t} 找谁处理？",
+            ]
+            batch = []
+            for f in files:
+                text = f.read_text(encoding="utf-8", errors="ignore")
+                lines = [ln for ln in text.splitlines() if ln.strip()]
+                title = lines[0].lstrip("# ").strip() if lines else f.stem
+                body = "\n".join(lines[1:])[:600]
+                cat = f.parent.name
+                for tpl in templates:
+                    batch.append(QaPair(question=tpl.format(t=title)[:500],
+                                        answer=body, category=cat, source=f.name))
+            if batch:
+                db.bulk_save_objects(batch)
+                db.flush()
+                logger.info(f"QA 问答库写入 {len(batch)} 条")
 
         # ---------- 演示对话（让看板/质检/A-B 一打开就有数据） ----------
         if not db.scalar(select(Conversation)):

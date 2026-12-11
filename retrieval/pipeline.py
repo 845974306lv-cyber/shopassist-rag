@@ -28,9 +28,12 @@ class RetrievalPipeline:
     def _build_store(self):
         """按配置选择后端：auto 先试 Milvus，失败退回本地索引。"""
         mode = getattr(self.conf, "BACKEND", "auto")
+        uri = (self.conf._get("milvus", "uri", "") or "").strip()   # noqa: SLF001
+        is_lite = bool(uri) and (uri.endswith(".db") or uri.startswith("data"))
         if mode in ("auto", "milvus"):
-            # 先做一次 1.5s 的端口探测，避免 Milvus 没起时卡在客户端重试上
-            if self._port_open(self.conf.MILVUS_HOST, self.conf.MILVUS_PORT):
+            # Lite 模式直接连本地文件；服务模式先做端口探测
+            available = is_lite or self._port_open(self.conf.MILVUS_HOST, self.conf.MILVUS_PORT)
+            if available:
                 try:
                     store = MilvusStore()
                     if not store.has_collection():

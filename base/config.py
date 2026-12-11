@@ -49,7 +49,9 @@ class Config:
 
         # ---------- 业务库（订单/工单/对话） ----------
         self.DB_PATH = os.getenv("SHOPASSIST_DB") or self._get("db", "sqlite_path", "data/app.db")
-        self.DB_URL = os.getenv("SHOPASSIST_DB_URL") or self._get("db", "url", "")
+        force_sqlite = os.getenv("SHOPASSIST_USE_SQLITE") == "1"
+        self.DB_URL = "" if force_sqlite else (
+            os.getenv("SHOPASSIST_DB_URL") or self._get("db", "url", ""))
 
         # ---------- Redis 缓存 ----------
         self.REDIS_ENABLED = self._getbool("redis", "enabled", True)

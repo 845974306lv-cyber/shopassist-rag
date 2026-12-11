@@ -837,16 +837,34 @@ def stream_chat(db: Session, question: str, session_id: str = "",
     sources: list[dict] = []
     route = "policy"
 
-    for event in assist.stream(question, history=history, session_id=session_id,
-                               retrieval_mode=retrieval_mode,
-                               restaurant_hint=restaurant_id):
-        if event["type"] == "meta":
-            route = event.get("route", route)
-        if event["type"] == "sources":
-            sources = event.get("sources", [])
-        if event["type"] == "token":
-            collected += event.get("content", "")
-        yield event
+    # 流程图左上链路：缓存 → MySQL BM25 → 0.85 阈值，命中就不走 RAG
+    qa_hit = None
+    try:
+        from backend import qa_store
+        qa_hit = qa_store.lookup(db, question)
+    except Exception as e:                        # noqa: BLE001
+        logger.warning(f"QA 问答库查询失败，回退 RAG：{e}")
+
+    if qa_hit:
+        route = "qa"
+        collected = qa_hit["answer"]
+        sources = [{"title": qa_hit["question"], "source": "MySQL 问答库",
+                    "section": qa_hit["category"], "score": qa_hit["score"]}]
+        yield {"type": "meta", "route": "qa", "source": qa_hit["source"]}
+        yield {"type": "sources", "sources": sources}
+        yield {"type": "token", "content": collected}
+        yield {"type": "done", "answer": collected}
+    else:
+        for event in assist.stream(question, history=history, session_id=session_id,
+                                   retrieval_mode=retrieval_mode,
+                                   restaurant_hint=restaurant_id):
+            if event["type"] == "meta":
+                route = event.get("route", route)
+            if event["type"] == "sources":
+                sources = event.get("sources", [])
+            if event["type"] == "token":
+                collected += event.get("content", "")
+            yield event
 
     try:
         elapsed = int((time.time() - t0) * 1000)

@@ -24,15 +24,23 @@ from base import Config, logger
 
 class MilvusStore:
     def __init__(self) -> None:
+        import os
+
         from pymilvus import MilvusClient
 
         self.conf = Config()
         self.collection = self.conf.COLLECTION
-        self.client = MilvusClient(
-            uri=f"http://{self.conf.MILVUS_HOST}:{self.conf.MILVUS_PORT}",
-            db_name=self.conf.MILVUS_DB,
-        )
-        logger.info(f"已连接 Milvus {self.conf.MILVUS_HOST}:{self.conf.MILVUS_PORT}")
+        uri = (self.conf._get("milvus", "uri", "") or "").strip()   # noqa: SLF001
+        if uri and (uri.endswith(".db") or os.path.isabs(uri)):
+            # Milvus Lite：本地文件，无需 Docker
+            self.client = MilvusClient(uri=os.path.abspath(uri))
+            logger.info(f"已连接 Milvus Lite：{os.path.abspath(uri)}")
+        else:
+            self.client = MilvusClient(
+                uri=f"http://{self.conf.MILVUS_HOST}:{self.conf.MILVUS_PORT}",
+                db_name=self.conf.MILVUS_DB,
+            )
+            logger.info(f"已连接 Milvus {self.conf.MILVUS_HOST}:{self.conf.MILVUS_PORT}")
 
     # ---------------- 建表 ----------------
     def has_collection(self) -> bool:

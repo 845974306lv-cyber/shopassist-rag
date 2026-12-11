@@ -14,6 +14,8 @@ TEST_DB = Path(tempfile.gettempdir()) / "shopassist_test.db"
 if TEST_DB.exists():
     TEST_DB.unlink()
 os.environ["SHOPASSIST_DB"] = str(TEST_DB)
+os.environ["SHOPASSIST_USE_SQLITE"] = "1"        # 测试强制 SQLite，不连开发 MySQL
+os.environ["SHOPASSIST_SKIP_QA"] = "1"           # 测试不生成 2 万条 QA
 os.environ["SHOPASSIST_SKIP_REBUILD"] = "1"     # 测试里不重建向量索引
 
 from fastapi.testclient import TestClient  # noqa: E402
