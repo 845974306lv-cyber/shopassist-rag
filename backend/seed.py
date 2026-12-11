@@ -57,14 +57,22 @@ def seed() -> None:
             from backend.security import hash_password
 
             pwd = hash_password("123456")
-            db.add_all([
+            users = [
                 User(username="xiaomei", password_hash=pwd, role="user",
                      name="小美", phone="138****8888", level="黑卡会员"),
                 User(username="agent", password_hash=pwd, role="agent",
                      name="客服小周", phone="139****6666", level="售后组"),
                 User(username="admin", password_hash=pwd, role="admin",
                      name="运营管理员", phone="137****0000", level="平台运营"),
-            ])
+            ]
+            # 另外 20 个普通用户，撑起订单/对话的数据量
+            for i in range(1, 21):
+                users.append(User(
+                    username=f"user{i:02d}", password_hash=pwd, role="user",
+                    name=f"用户{i:02d}", phone=f"138****{i:04d}",
+                    level=random.choice(["普通会员", "银卡会员", "金卡会员"]),
+                ))
+            db.add_all(users)
             db.flush()
 
         user = db.scalar(select(User).where(User.role == "user").order_by(User.id))
@@ -119,6 +127,35 @@ def seed() -> None:
                 ))
             db.flush()
 
+            # 其余 20 个用户各 8 条订单，总量约 200 条
+            others = list(db.scalars(
+                select(User).where(User.role == "user", User.id != user.id)))
+            for u in others:
+                for k in range(8):
+                    name, spec, price = random.choice(ITEMS)
+                    status = random.choice(["待发货", "已发货", "已签收", "已完成", "已完成", "已退款"])
+                    created = now - timedelta(days=random.randint(3, 120),
+                                              hours=random.randint(0, 23))
+                    carrier, waybill = "", ""
+                    shipped = delivered = None
+                    if status != "待发货":
+                        carrier, prefix, digits = random.choice(carriers)
+                        waybill = prefix + "".join(random.choices("0123456789", k=digits))
+                        shipped = min(created + timedelta(days=1, hours=random.randint(1, 8)),
+                                      now - timedelta(hours=3))
+                    if status in ("已签收", "已完成", "已退款"):
+                        delivered = min(shipped + timedelta(days=random.randint(1, 3)),
+                                        now - timedelta(hours=1))
+                    db.add(Order(
+                        order_no=f"JD{datetime.now():%Y%m%d}{u.id:02d}{k:02d}",
+                        user_id=u.id, shop_name=random.choice(SHOP_NAMES),
+                        item_name=name, spec=spec, quantity=1,
+                        amount=price, status=status,
+                        carrier=carrier, logistics_no=waybill,
+                        created_at=created, shipped_at=shipped, delivered_at=delivered,
+                    ))
+            db.flush()
+
         # ---------- 工单 ----------
         if not db.scalar(select(Ticket)):
             orders = list(db.scalars(select(Order).order_by(Order.id)))
@@ -160,6 +197,10 @@ def seed() -> None:
                 db.add(KbDocument(source=src, title=title, chunks=cnt, status="已索引", version=1))
                 # 存一份 v1 快照，保证版本管理从一开始就可用
                 path = conf.RAW_DIR / src
+                if not path.exists():                 # 子目录里的文档（如 expanded/）
+                    hits = list(conf.RAW_DIR.rglob(src))
+                    if hits:
+                        path = hits[0]
                 if path.exists():
                     db.add(KbDocumentVersion(source=src, version=1,
                                              content=path.read_text(encoding="utf-8"), chunks=cnt))
@@ -175,28 +216,35 @@ def seed() -> None:
 
         # ---------- 演示对话（让看板/质检/A-B 一打开就有数据） ----------
         if not db.scalar(select(Conversation)):
-            samples = [
-                ("退款多久能到账", "退款审核通过后按原路退回，支付宝/微信 1-3 个工作日。", "policy",
-                 '[{"title":"退款规则"}]', 860, "ok", "hybrid_rerank", "B", 3),
-                ("七天无理由从哪天开始算", "从签收次日开始计算 7 个自然日。", "policy",
-                 '[{"title":"退货与换货规则"}]', 920, "ok", "hybrid", "A", 2),
-                ("退货运费谁承担", "质量问题商家承担，七天无理由由买家承担。", "policy",
-                 '[{"title":"运费规则"}]', 780, "ok", "hybrid", "A", 2),
-                ("生鲜坏了怎么赔", "", "policy", "[]", 21000, "bad", "hybrid_rerank", "B", 1),
-                ("你好", "你好，我是 ShopAssist 售后助手。", "greeting", "[]", 60, "ok",
-                 "hybrid_rerank", "B", 1),
-                ("发票怎么开", "订单详情 → 申请开票 → 填写抬头。", "policy",
-                 '[{"title":"发票规则"}]', 1100, "ok", "hybrid", "A", 1),
-            ]
-            for q, a, route, src, lat, quality, mode, variant, days_ago in samples:
+            faqs = list(db.scalars(select(Faq)))
+            extra = ["你好", "这家店怎么样", "推荐一家停车方便的餐厅", "订单物流到哪了"]
+            for i in range(300):
+                if i % 10 == 0:
+                    q = random.choice(extra)
+                    route = "greeting" if q == "你好" else "life"
+                    a = ("你好，我是 ShopAssist 助手，可以问售后政策，也可以问餐厅推荐。"
+                         if route == "greeting" else "正在根据你的偏好筛选附近餐厅。")
+                    src = "[]"
+                else:
+                    f = faqs[i % len(faqs)] if faqs else None
+                    q = f.question if f else "退款多久到账"
+                    a = f.answer if f else "退款 1~3 个工作日原路退回。"
+                    route = "policy"
+                    src = f'[{{"title": "{f.category}"}}]' if f else "[]"
+                lat = random.randint(600, 2600)
+                quality = "ok" if random.random() > 0.12 else random.choice(["suspect", "bad"])
+                if quality == "bad":
+                    lat = random.randint(15000, 30000)
                 db.add(Conversation(
-                    session_id="demo", question=q, answer=a, route=route, sources=src,
-                    latency_ms=lat, quality=quality, retrieval_mode=mode, variant=variant,
-                    created_at=datetime.now() - timedelta(days=days_ago),
+                    session_id=f"demo-{i // 5}", question=q, answer=a, route=route,
+                    sources=src, latency_ms=lat, quality=quality,
+                    retrieval_mode=random.choice(["hybrid", "hybrid_rerank"]),
+                    variant=random.choice(["A", "B"]),
+                    created_at=datetime.now() - timedelta(
+                        days=random.randint(0, 14), minutes=random.randint(0, 1440)),
                 ))
 
     print("seed 完成：用户/订单/工单/知识库/FAQ 已就绪")
-
 
 if __name__ == "__main__":
     seed()

@@ -887,8 +887,14 @@ async function openRestaurant(id) {
     const reviews = (r.sample_reviews || []).map(t => `
       <div style="font-size:12px;color:var(--sub);margin:6px 0;padding-left:8px;border-left:2px solid var(--line)">${esc(t)}</div>`).join("");
 
-    $("#rDishes").innerHTML = (r.dishes || []).map(d =>
-      `<span class="chip dish-chip">${d.image ? `<img src="${d.image}" alt="" loading="lazy" />` : ""}${esc(d.name)} ¥${d.price}</span>`).join("") || `<span class="chip">暂无</span>`;
+    $("#rDishes").innerHTML = (r.dishes || []).map(d => `
+      <div class="dish-card">
+        ${d.image ? `<img src="${d.image}" alt="" loading="lazy" />` : `<div class="dish-ph">菜</div>`}
+        <div>
+          <div class="dish-name">${esc(d.name)}</div>
+          <div class="dish-price">¥${d.price}</div>
+        </div>
+      </div>`).join("") || `<div class="empty">暂无</div>`;
 
     const aiText = $("#rAiText");
     const aiBtn = $("#rAiBtn");

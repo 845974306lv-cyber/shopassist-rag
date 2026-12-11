@@ -213,9 +213,11 @@ def recommend(prefer: str = "", top: int = 6, user: User = Depends(get_current_u
 
 # ---------------- 订单 ----------------
 @router.get("/orders")
-def get_orders(status: str = "全部", user: User = Depends(get_current_user),
+def get_orders(status: str = "全部", limit: int = 500,
+               user: User = Depends(get_current_user),
                db: Session = Depends(get_db)):
-    return services.list_orders(db, status, user_id=_scope_id(user))
+    return services.list_orders(db, status, user_id=_scope_id(user),
+                                limit=max(1, min(limit, 500)))
 
 
 @router.get("/orders/{order_no}")
