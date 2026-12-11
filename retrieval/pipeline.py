@@ -84,27 +84,53 @@ class RetrievalPipeline:
         query: str,
         top_k: Optional[int] = None,
         mode: str = "hybrid_rerank",
+        category: Optional[str] = None,
     ) -> List[Dict]:
         top_k = top_k or self.conf.TOP_K
         dense, sparse = self.embedder.encode_query(query)
 
-        if mode == "dense":
-            hits = self.store.dense_search(dense, limit=self.conf.FUSION_LIMIT)
-        else:
-            hits = self.store.hybrid_search(
+        # 类目过滤：先判类目，只在该类目里检索；结果不足再回退全库
+        from retrieval.category import expr_for, infer_category
+
+        cat = None
+        expr = None
+        if self.conf._get("retrieval", "category_filter", "false").lower() == "true":  # noqa: SLF001
+            cat = category or infer_category(query)
+            expr = expr_for(cat)
+
+        def _search(expr_filter):
+            # 过滤时放大候选池，避免合成文档占满前 20 条、人工文档进不来
+            scale = 3 if expr_filter else 1
+            if mode == "dense":
+                return self.store.dense_search(dense, limit=self.conf.FUSION_LIMIT * scale,
+                                               expr=expr_filter)
+            return self.store.hybrid_search(
                 dense=dense,
                 sparse=sparse,
-                dense_limit=self.conf.DENSE_LIMIT,
-                sparse_limit=self.conf.SPARSE_LIMIT,
-                fusion_limit=self.conf.FUSION_LIMIT,
+                dense_limit=self.conf.DENSE_LIMIT * scale,
+                sparse_limit=self.conf.SPARSE_LIMIT * scale,
+                fusion_limit=self.conf.FUSION_LIMIT * scale,
                 fusion=self.conf.FUSION,
                 dense_weight=self.conf.DENSE_WEIGHT,
                 sparse_weight=self.conf.SPARSE_WEIGHT,
                 rrf_k=self.conf.RRF_K,
+                expr=expr_filter,
             )
+
+        hits = _search(expr)
+        if cat and len(hits) < top_k:
+            logger.info(f"[retrieval] 类目 {cat} 命中不足，回退全库检索")
+            hits = _search(None)
 
         hits = self.dedup_by_parent(hits)
         logger.info(f"[retrieval:{mode}] 召回 {len(hits)} 条（去重后）")
+
+        # 精排前先给人工文档加权，避免它们被同质化合成文档挤出候选
+        for h in hits:
+            src = str(h.get("source") or "").split("/")[-1]
+            if src in self.HUMAN_SOURCES:
+                h["score"] = float(h.get("score", 0) or 0) + 0.3
+        hits.sort(key=lambda x: float(x.get("score", 0) or 0), reverse=True)
 
         if mode == "hybrid_rerank" and self.reranker is not None:
             # 只对前 N 条精排：CPU 上 20 条 × 多题会很慢

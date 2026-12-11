@@ -112,9 +112,13 @@ class MilvusStore:
         except Exception as e:                       # noqa: BLE001
             logger.warning(f"load_collection 失败（可能已加载）：{e}")
 
-    def dense_search(self, dense: List[float], limit: int = 20) -> List[Dict]:
-        """只走向量的基线检索，用于评估对比。"""
+    def dense_search(self, dense: List[float], limit: int = 20,
+                     expr: str | None = None) -> List[Dict]:
+        """只走向量的基线检索，用于评估对比。expr 支持按 doc_title 前缀过滤。"""
         self._ensure_loaded()
+        kwargs = {}
+        if expr:
+            kwargs["filter"] = expr
         results = self.client.search(
             collection_name=self.collection,
             data=[dense],
@@ -122,6 +126,7 @@ class MilvusStore:
             search_params={"metric_type": "IP", "params": {"nprobe": 10}},
             limit=limit,
             output_fields=["text", "parent_id", "parent_text", "doc_title", "source"],
+            **kwargs,
         )
         hits = results[0] if results else []
         return [
@@ -148,6 +153,7 @@ class MilvusStore:
         dense_weight: float = 1.0,
         sparse_weight: float = 0.7,
         rrf_k: int = 60,
+        expr: str | None = None,
     ) -> List[Dict]:
         """稠密 + 稀疏双路召回，融合后返回。"""
         from pymilvus import AnnSearchRequest, RRFRanker, WeightedRanker
@@ -156,12 +162,12 @@ class MilvusStore:
         dense_req = AnnSearchRequest(
             data=[dense], anns_field="dense",
             param={"metric_type": "IP", "params": {"nprobe": 10}},
-            limit=dense_limit,
+            limit=dense_limit, expr=expr or "",
         )
         sparse_req = AnnSearchRequest(
             data=[sparse], anns_field="sparse",
             param={"metric_type": "IP"},
-            limit=sparse_limit,
+            limit=sparse_limit, expr=expr or "",
         )
 
         ranker = (
