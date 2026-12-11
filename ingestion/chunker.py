@@ -17,6 +17,8 @@ import re
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+from base import logger
+
 # 句子结束符：中文句号/问号/感叹号/分号/换行
 _SENT_END = re.compile(r"(?<=[。！？；\n])")
 
@@ -110,20 +112,69 @@ def split_parents(text: str, parent_size: int) -> List[Tuple[str, str]]:
     return parents
 
 
+def _read_pdf(path: Path) -> str:
+    from pypdf import PdfReader
+
+    reader = PdfReader(str(path))
+    return "\n".join((page.extract_text() or "") for page in reader.pages)
+
+
+def _read_docx(path: Path) -> str:
+    import docx
+
+    d = docx.Document(str(path))
+    parts = [p.text for p in d.paragraphs if p.text.strip()]
+    for table in d.tables:
+        for row in table.rows:
+            cells = [c.text.strip() for c in row.cells if c.text.strip()]
+            if cells:
+                parts.append(" | ".join(cells))
+    return "\n".join(parts)
+
+
+def _read_pptx(path: Path) -> str:
+    from pptx import Presentation
+
+    prs = Presentation(str(path))
+    parts = []
+    for slide in prs.slides:
+        for shape in slide.shapes:
+            if hasattr(shape, "text") and shape.text.strip():
+                parts.append(shape.text.strip())
+    return "\n".join(parts)
+
+
 def load_documents(raw_dir: Path) -> List[Dict[str, str]]:
-    """读取 raw 目录（含 uploads 子目录）下所有 md 文档。"""
+    """读取 raw 目录下 md / txt / pdf / docx / pptx 文档（LangChain 兼容格式）。"""
     docs: List[Dict[str, str]] = []
-    for path in sorted(raw_dir.rglob("*.md")):
-        if path.name.startswith("."):
+    readers = {
+        ".pdf": _read_pdf,
+        ".docx": _read_docx,
+        ".pptx": _read_pptx,
+    }
+    paths = sorted(
+        p for p in raw_dir.rglob("*")
+        if p.suffix.lower() in (".md", ".txt", ".pdf", ".docx", ".pptx")
+        and not p.name.startswith(".")
+    )
+    for path in paths:
+        try:
+            if path.suffix.lower() in (".md", ".txt"):
+                text = path.read_text(encoding="utf-8", errors="ignore")
+            else:
+                text = readers[path.suffix.lower()](path)
+        except Exception as e:                        # noqa: BLE001
+            logger.warning(f"解析失败，跳过 {path.name}: {e}")
             continue
-        text = path.read_text(encoding="utf-8")
-        # 一级标题作为文档标题
+        if not text.strip():
+            continue
         title = path.stem
         for line in text.splitlines():
             if line.startswith("# "):
                 title = line[2:].strip()
                 break
-        docs.append({"doc_id": path.stem, "title": title, "text": text, "source": path.name})
+        docs.append({"doc_id": path.stem, "title": title, "text": text,
+                     "source": path.name})
     return docs
 
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v5.2 多格式文档解析（PDF / DOCX / PPTX）
+- `ingestion/chunker.py::load_documents` 支持 md / txt / pdf / docx / pptx
+- PDF 用 pypdf、DOCX 用 python-docx（含表格）、PPTX 用 python-pptx
+- 新增 3 篇样例文档（`data/raw/formats/`），文档数 2,041 → **2,044**，子块 12,201 → **12,207**
+- 生成脚本：`tools/make_sample_formats.py`
+
 ## v5.1 类目过滤 + 人工文档加权 + 全量索引
 - 全量 **12,201 子块**写入 Milvus Lite，检索链路跑通
 - 新增 `retrieval/category.py`：查询判类目 + 标题前缀 OR 过滤（可开关，默认关）
